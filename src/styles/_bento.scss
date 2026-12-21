@@ -10,9 +10,9 @@
   }
 }
 
-/* Deux colonnes dès que deux cartes tiennent côte à côte ; la 5e carte prend
-   toute la largeur (texte à gauche, animation à droite). */
-@media screen and (min-width: 560px) and (max-width: 991px) {
+/* Tablette : deux colonnes ; la 5e carte prend toute la largeur (texte à gauche,
+   animation à droite). En dessous de 768px, une seule colonne (Webflow). */
+@media screen and (min-width: 768px) and (max-width: 991px) {
   .bento-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
