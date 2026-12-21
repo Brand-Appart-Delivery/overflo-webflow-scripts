@@ -20,6 +20,11 @@
         max-height: 300px;
       }
 
+      /* Visuel en calques (tilt) : garde son format, donc pas de hauteur max. */
+      > .reinsurance-card--embed {
+        order: -1;
+      }
+
       > .reinsurance-card-content {
         justify-content: center;
       }
