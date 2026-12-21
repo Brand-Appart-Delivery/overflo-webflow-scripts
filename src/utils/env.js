@@ -4,9 +4,8 @@
 export const hasGsap = () => typeof gsap !== "undefined";
 export const hasScrollTrigger = () => typeof ScrollTrigger !== "undefined";
 
-// Mêmes valeurs que les breakpoints Webflow (mobile portrait / paysage / tablette).
+// Mêmes valeurs que les breakpoints Webflow (mobile paysage / tablette).
 export const BREAKPOINTS = {
-  phone: 479,
   mobile: 767,
   tablet: 992,
 };

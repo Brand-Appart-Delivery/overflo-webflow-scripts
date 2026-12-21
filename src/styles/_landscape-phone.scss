@@ -55,6 +55,21 @@
     }
   }
 
+  /* CTA de bas de page : titre et bouton sur une ligne, sous les photos. */
+  .cta-section {
+    height: 100svh;
+  }
+
+  .cta-low {
+    flex-flow: row;
+    gap: var(--_spacing---space-6);
+    padding-bottom: var(--_spacing---space-4);
+
+    .heading-2 {
+      font-size: 2rem;
+    }
+  }
+
   /* « Investing, simplified. » : l'écran à gauche, son texte à droite. */
   .home-scene.is-flow {
     --flow-screen-h: clamp(260px, 100svh - 104px, 380px);

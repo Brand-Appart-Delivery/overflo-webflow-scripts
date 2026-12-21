@@ -2,19 +2,23 @@
 // Parallaxe des images des CTA : les calques avec data-speed bougent pendant
 // que le CTA traverse l'écran. Désactivable avec data-parallax="false".
 //
-// Sur téléphone (≤ 479px), le cadrage vient des classes Webflow : fond calé sur
-// la grande montagne de droite, même composition sur toutes les largeurs.
+// Sur téléphone, tablette et tout écran peu large pour sa hauteur, le cadrage
+// vient de Webflow (style du bloc de code de la ligne) : fond calé sur la grande
+// montagne de droite, même composition à toutes les tailles.
 
 import { prefersReducedMotion, onMotionPreferenceChange } from "../utils/motion.js";
 import { BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
 import { onMediaChange } from "../utils/listeners.js";
+
+// Même condition que dans le bloc de code Webflow.
+const CLIMB_QUERY = "(max-width: 479px), (max-aspect-ratio: 3/2)";
 
 export function initCtaParallax(root = document) {
   const ctaSections = Array.from(root.querySelectorAll(".cta-section--content"));
   if (!ctaSections.length) return;
 
   const mobileMq = maxWidthQuery(BREAKPOINTS.mobile);
-  const phoneMq = maxWidthQuery(BREAKPOINTS.phone);
+  const climbMq = window.matchMedia(CLIMB_QUERY);
   const setups = [];
 
   ctaSections.forEach((cta) => {
@@ -37,7 +41,7 @@ export function initCtaParallax(root = document) {
     function applyLayerBounds() {
       const isMobile = mobileMq.matches;
 
-      if (phoneMq.matches) {
+      if (climbMq.matches) {
         gsap.set(layers, {
           clearProps: "width,height,maxWidth,left,top,bottom,objectPosition",
         });
@@ -85,7 +89,7 @@ export function initCtaParallax(root = document) {
         const speed = parseFloat(layer.dataset.speed) || 0.5;
 
         // Ampleur d'animation réduite sur mobile pour éviter de re-zoomer
-        const amplitude = phoneMq.matches ? 12 : isMobile ? 18 : 35;
+        const amplitude = climbMq.matches ? 12 : isMobile ? 18 : 35;
         const moveAmount = amplitude * speed;
         const targetScale = isMobile ? 1.01 : 1.05;
 
@@ -120,7 +124,7 @@ export function initCtaParallax(root = document) {
     setup(prefersReducedMotion());
     setups.push(setup);
 
-    [mobileMq, phoneMq].forEach((mq) =>
+    [mobileMq, climbMq].forEach((mq) =>
       onMediaChange(mq, cta, () => setup(prefersReducedMotion())),
     );
   });
