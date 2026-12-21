@@ -69,6 +69,31 @@
   }
 }
 
+/* Icône de progression des étapes (sections/explain-step-icon.js) : la couche
+   foncée se remplit au scroll. */
+.explain-step-icon {
+  flex: none;
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 35px;
+
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.explain-step-icon--base {
+  color: #d6896d;
+}
+
+.explain-step-icon--fill {
+  color: var(--_colors---text--text-primary);
+}
+
 /* Scène header + étapes (créée par sections/explain-steps.js). Desktop : les
    deux sections partagent la même cellule et restent collées en haut de l'écran
    pendant toute la hauteur de la scène. */

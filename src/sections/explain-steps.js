@@ -17,6 +17,8 @@
 
 import { hasScrollTrigger, BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
 import { getControllerForElement } from "../components/decorative-videos.js";
+import { prefersReducedMotion } from "../utils/motion.js";
+import { createStepIcon } from "./explain-step-icon.js";
 import { getHomeHeader } from "./home-header.js";
 
 const WIPE_RADIUS = 24;
@@ -29,6 +31,13 @@ const WIPE_MAX_END = 0.97;
 // une vidéo démarre quand cette part de son écran est visible.
 const FLOW_BACKGROUND_START = "top 65%";
 const FLOW_VIDEO_VISIBLE = 0.4;
+
+// L'icône d'une étape se remplit pendant que son texte arrive, et elle est pleine
+// quand il s'arrête. Desktop : part de la transition ; mobile : hauteur d'écran.
+const ICON_FILL_START = 0.55;
+const ICON_FILL_END = 0.98;
+const FLOW_ICON_START = "top 88%";
+const FLOW_ICON_END = "top 52%";
 
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 
@@ -63,8 +72,9 @@ export function initExplainSteps(root = document) {
   if (!contentWrapper) return;
 
   const steps = Array.from(contentWrapper.querySelectorAll(":scope > .explain-step")).map(
-    (step) => ({
+    (step, index) => ({
       step,
+      icon: createStepIcon(step, index),
       text: step.querySelector(".explain-step--text"),
       banner: step.querySelector(".explain-step-banner"),
       isPlaying: false,
@@ -129,6 +139,10 @@ export function initExplainSteps(root = document) {
     if (text) gsap.set(text, { y: -distanceToStep * stepDistance });
   }
 
+  function renderIcon({ icon }, progress) {
+    icon?.render(prefersReducedMotion() ? 1 : clamp01(progress));
+  }
+
   function renderBanner({ banner, bannerHeight }, revealed, covered) {
     if (!banner) return;
     const radius = Math.min(WIPE_RADIUS, (bannerHeight * revealed) / 2);
@@ -160,6 +174,7 @@ export function initExplainSteps(root = document) {
     steps.forEach((entry, index) => {
       const covered = revealed[index + 1] ?? 0;
       renderText(entry.text, position - (index + 1));
+      renderIcon(entry, (position - index - ICON_FILL_START) / (ICON_FILL_END - ICON_FILL_START));
       renderBanner(entry, revealed[index], covered);
       syncVideo(entry, isInView && revealed[index] > 0 && covered < 1);
 
@@ -206,6 +221,19 @@ export function initExplainSteps(root = document) {
     start: FLOW_BACKGROUND_START,
     onEnter: () => scene.classList.add("is-on-steps"),
     onLeaveBack: () => scene.classList.remove("is-on-steps"),
+  });
+
+  // Mobile : l'icône de chaque étape se remplit en montant dans l'écran.
+  steps.forEach((entry) => {
+    if (!entry.icon) return;
+    const renderFlow = ({ progress }) => isMobile && renderIcon(entry, progress);
+    ScrollTrigger.create({
+      trigger: entry.icon.el,
+      start: FLOW_ICON_START,
+      end: FLOW_ICON_END,
+      onUpdate: renderFlow,
+      onRefresh: renderFlow,
+    });
   });
 
   const videoObserver = new IntersectionObserver(
