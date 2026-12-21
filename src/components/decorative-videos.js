@@ -441,7 +441,6 @@ function attachPlayPauseButton(video, id, requested) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "video-play-pause";
-  button.setAttribute("aria-label", "Lecture / Pause");
   button.dataset.videoControl = id;
   button.dataset.videoAction = "toggle";
   button.dataset.videoAutoBound = "1";
@@ -466,8 +465,11 @@ function attachPlayPauseButton(video, id, requested) {
     controller?.toggle();
   });
 
-  const syncPlayingState = () =>
-    button.classList.toggle("is-playing", Boolean(controllers.get(id)?.isPlaying()));
+  const syncPlayingState = () => {
+    const isPlaying = Boolean(controllers.get(id)?.isPlaying());
+    button.classList.toggle("is-playing", isPlaying);
+    button.setAttribute("aria-label", isPlaying ? "Pause video" : "Play video");
+  };
   video.addEventListener("play", syncPlayingState);
   video.addEventListener("pause", syncPlayingState);
   video.addEventListener("ended", syncPlayingState);

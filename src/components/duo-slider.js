@@ -73,24 +73,24 @@ export function initDuoSlider(root = document) {
     headingId: "duo-slider-heading",
     prevBtn,
     nextBtn,
-    prevLabel: "Partenaire précédent",
-    nextLabel: "Partenaire suivant",
+    prevLabel: "Previous partner",
+    nextLabel: "Next partner",
     liveRegionClass: "duo-slider-live-region",
   });
 
   const dots = createDots(dotsWrapper, {
     count: total,
     className: "duo-slider-dot",
-    groupLabel: "Sélection du partenaire",
-    dotLabel: (index) => `Aller au partenaire ${index + 1} sur ${total}`,
+    groupLabel: "Choose a partner",
+    dotLabel: (index) => `Go to partner ${index + 1} of ${total}`,
     onSelect: (index) => goTo(index),
   });
 
   function announceActiveItem() {
     const label =
       items[activeIndex]?.querySelector(".logo-card--title")?.textContent?.trim() ||
-      `partenaire ${activeIndex + 1}`;
-    liveRegion.textContent = `${label}, ${activeIndex + 1} sur ${total}`;
+      `Partner ${activeIndex + 1}`;
+    liveRegion.textContent = `${label}, ${activeIndex + 1} of ${total}`;
   }
 
   function setupLayout() {

@@ -32,14 +32,14 @@ function buildCollapseItem(question, answerHTML) {
         <div class="collapse-item">
           <h3 data-skip-normalize>
             <div class="collapse-item-top">
-              <div class="collapse-item-question">${question}</div>
-              <a href="#" class="collapse-item-action w-inline-block" id="${questionId}" aria-controls="${answerId}" aria-expanded="false" role="button" tabindex="0">
+              <div class="collapse-item-question" id="${questionId}-text">${question}</div>
+              <a href="#" class="collapse-item-action w-inline-block" id="${questionId}" aria-labelledby="${questionId}-text" aria-controls="${answerId}" aria-expanded="false" role="button" tabindex="0">
                 <div class="collapse-item-open icon-xs">${OPEN_ICON_SVG}</div>
                 <div class="collapse-item-close icon-xs">${CLOSE_ICON_SVG}</div>
               </a>
             </div>
           </h3>
-          <div class="collapse-item-content" id="${answerId}" aria-labelledby="${questionId}" role="region" aria-hidden="true">
+          <div class="collapse-item-content" id="${answerId}" aria-labelledby="${questionId}-text" role="region" aria-hidden="true">
             <div class="collapse-item-answer w-richtext">${answerHTML}</div>
           </div>
         </div>
@@ -81,7 +81,15 @@ function ensureAccessibleMarkup(item) {
   if (!content.id) content.id = nextId("collapse-answer");
 
   trigger.setAttribute("aria-controls", content.id);
-  content.setAttribute("aria-labelledby", trigger.id);
+
+  // Le bouton ne contient que l'icône : son nom (et celui de la réponse) est
+  // le texte de la question, placé à côté.
+  const question = item.querySelector(".collapse-item-question");
+  if (question && !trigger.contains(question)) {
+    if (!question.id) question.id = `${trigger.id}-text`;
+    trigger.setAttribute("aria-labelledby", question.id);
+  }
+  content.setAttribute("aria-labelledby", trigger.getAttribute("aria-labelledby") || trigger.id);
   if (!content.hasAttribute("role")) content.setAttribute("role", "region");
 
   if (!trigger.hasAttribute("aria-expanded")) {
@@ -163,14 +171,17 @@ function toggleItem(row) {
   setExpanded(item, trigger, content, !isOpen, isOpen ? closeDuration : reduced ? 0 : OPEN_DURATION);
 }
 
-export function initCollapse() {
-  document.querySelectorAll(".collapse-item").forEach((item) => {
+// À chaque page (aussi après une transition Barba) : accordéons nommés et fermés.
+export function prepareCollapseItems(root = document) {
+  root.querySelectorAll(".collapse-item").forEach((item) => {
     const { trigger, content } = ensureAccessibleMarkup(item);
     if (trigger && content && !item.classList.contains("is-open")) {
       gsap.set(content, { height: 0 });
     }
   });
+}
 
+export function initCollapse() {
   document.addEventListener("click", (e) => {
     const row = e.target.closest(".collapse-item-top");
     if (!row) return;

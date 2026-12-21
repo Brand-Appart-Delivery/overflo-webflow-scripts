@@ -85,15 +85,15 @@ export function initSliderTestimonials(root = document) {
     headingId: "slider-testimonials-heading",
     prevBtn,
     nextBtn,
-    prevLabel: "Témoignage précédent",
-    nextLabel: "Témoignage suivant",
+    prevLabel: "Previous testimonial",
+    nextLabel: "Next testimonial",
     liveRegionClass: "slider-live-region",
   });
 
   const dots = createDots(dotsWrapper, {
     count: total,
     className: "slider-dot",
-    groupLabel: "Sélection du témoignage",
+    groupLabel: "Choose a testimonial",
     dotLabel: (index) => `Go to testimonial ${index + 1} of ${total}`,
     onSelect: (index) => goTo(index),
   });
@@ -223,7 +223,7 @@ export function initSliderTestimonials(root = document) {
     const ease = getEase();
     items.forEach((item, index) => renderCard(item, index, instant, duration, ease));
     renderDots(dots, activeIndex, { duration, ease, instant });
-    liveRegion.textContent = `Témoignage ${activeIndex + 1} sur ${total}`;
+    liveRegion.textContent = `Testimonial ${activeIndex + 1} of ${total}`;
   }
 
   function goTo(index) {

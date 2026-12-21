@@ -76,7 +76,8 @@ export function buildPricingSchema(root) {
     .map((item) => {
       const label = item.querySelector("div")?.textContent?.trim() || "";
       const amountText = item.querySelector(".text-xl")?.textContent?.trim();
-      if (!amountText) return null;
+      // Prix pas encore renseigné ("£ _") : rien plutôt qu'une donnée invalide.
+      if (!/\d/.test(amountText || "")) return null;
       return {
         "@type": "Offer",
         name: label,

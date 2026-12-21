@@ -94,7 +94,7 @@ blockquote {
     background: var(--_tokens---orange--200);
 
     th {
-      color: var(--_colors---text--text-accent);
+      color: var(--_tokens---orange--700);
       font-weight: var(--_typographies---font-weight-medium);
 
       &:first-child {
@@ -204,7 +204,7 @@ blockquote {
     align-items: center;
     justify-content: center;
     background: var(--_tokens---orange--200);
-    color: var(--_colors---text--text-accent);
+    color: var(--_tokens---orange--700);
     font-weight: var(--_typographies---font-weight-medium);
     font-size: 0.9rem;
   }

@@ -11,7 +11,7 @@
 // Ajouter une fonctionnalité : créer son fichier, l'importer ici, l'ajouter à une liste.
 
 import { initDecorativeVideos, initVideoControls } from "../components/decorative-videos.js";
-import { initRichTextCollapse } from "../components/collapse.js";
+import { initRichTextCollapse, prepareCollapseItems } from "../components/collapse.js";
 import { initRichTextTable } from "../content/rich-text-table.js";
 import { initRichTextSteps } from "../content/rich-text-steps.js";
 import { normalizeHeadings } from "../content/heading-normalize.js";
@@ -25,6 +25,7 @@ import { initFocusParallax } from "../animations/banner-parallax.js";
 import { initButtonHover } from "../components/button-hover.js";
 import { initBlogFilter } from "../content/blog-filter.js";
 import { initCustomSelects } from "../components/custom-select.js";
+import { initFormLabels } from "../components/form-labels.js";
 import { initSocialShare } from "../components/social-share.js";
 import { initLabelLinks } from "../components/label-links.js";
 import { initArticleToc } from "../content/article-toc.js";
@@ -56,6 +57,7 @@ export const PAGE_MODULES = [
   initDecorativeVideos,
   initVideoControls,
   initRichTextCollapse,
+  prepareCollapseItems, // après initRichTextCollapse, qui en génère
   initRichTextTable,
   initRichTextSteps,
   normalizeHeadings,
@@ -71,6 +73,7 @@ export const PAGE_MODULES = [
   initBlogFilter,
   initLegalToc, // avant initCustomSelects, qui habille son <select>
   initCustomSelects,
+  initFormLabels, // après initCustomSelects, dont il nomme le bouton
   initSocialShare,
   initLabelLinks,
   initArticleToc,

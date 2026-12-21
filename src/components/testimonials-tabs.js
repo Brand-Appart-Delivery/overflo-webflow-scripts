@@ -15,6 +15,8 @@ export function initTestimonialsTabs(root = document) {
   if (menuList) {
     menuList.setAttribute("role", "tablist");
     menuList.setAttribute("aria-label", "Partner testimonials");
+    // Liste CMS : ses éléments s'intercalent entre le tablist et ses onglets.
+    menuList.querySelectorAll('[role="listitem"]').forEach((el) => el.setAttribute("role", "presentation"));
   }
 
   const pairs = Array.from(buttons).map((btn) => {
@@ -85,4 +87,6 @@ export function initTestimonialsTabs(root = document) {
   showTestimonial(firstItem.dataset.testimonials);
   // Citations superposées, fondu de l'une à l'autre : styles/_testimonials-tabs.scss.
   firstItem.parentElement.classList.add("is-stacked");
+  // Liste CMS devenue une pile de panneaux d'onglets : ce n'est plus une liste.
+  firstItem.parentElement.setAttribute("role", "presentation");
 }
