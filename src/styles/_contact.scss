@@ -4,3 +4,85 @@
   width: 100%;
   max-width: none;
 }
+
+/* Message envoyé : la confirmation prend exactement la place du formulaire.
+   Webflow masque le formulaire (display: none) ; ici il reste invisible dans la
+   même case de grille et donne sa hauteur à la confirmation, à toutes les
+   largeurs. Contenu et couleurs : dans Webflow (.contact-success). */
+.contact-form:has(> .contact-success[style*="block"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  > form,
+  > .contact-success {
+    grid-area: 1 / 1;
+  }
+
+  > form {
+    display: flex !important;
+    visibility: hidden;
+  }
+}
+
+/* Webflow y place le focus après l'envoi, pour les lecteurs d'écran : ce n'est
+   pas un élément à actionner, donc pas de contour. */
+.contact-success:focus {
+  outline: none;
+}
+
+/* Pas de mot seul sur la dernière ligne. */
+.contact-success--title,
+.contact-success--text {
+  text-wrap: balance;
+}
+
+@keyframes contact-success-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes contact-success-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes contact-success-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Se joue une fois, quand le bloc s'affiche. */
+@media (prefers-reduced-motion: no-preference) {
+  .contact-success {
+    svg circle {
+      transform-origin: center;
+      animation: contact-success-pop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    svg circle:nth-of-type(2) {
+      animation-delay: 0.08s;
+    }
+
+    svg circle:nth-of-type(3) {
+      animation-delay: 0.16s;
+    }
+
+    svg path {
+      stroke-dasharray: 1;
+      animation: contact-success-draw 0.45s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+    }
+
+    .contact-success--title {
+      animation: contact-success-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+    }
+
+    .contact-success--text {
+      animation: contact-success-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+    }
+  }
+}

@@ -4,9 +4,8 @@
 
 /* Grand mobile / petite tablette (480 à 767px). */
 @media screen and (min-width: 480px) and (max-width: 767px) {
-  /* Product « Built around… » et Partners : visuel et texte côte à côte. */
-  .trio-item,
-  .reinsurance-grid {
+  /* Product « Built around… » : visuel et texte côte à côte. */
+  .trio-item {
     .reinsurance-card {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -42,5 +41,28 @@
 
   .story-card-content {
     max-width: 320px;
+  }
+}
+
+/* Partners, sur une colonne : icône au-dessus, titre et texte centrés dessous
+   (centrage réglé dans Webflow). L'icône et le texte gardent une taille
+   raisonnable au lieu de suivre toute la largeur de la carte. */
+@media screen and (max-width: 767px) {
+  .reinsurance-grid {
+    width: 100%;
+
+    > .reinsurance-card {
+      align-items: center;
+    }
+
+    > .reinsurance-card > .reinsurance-card--banner {
+      width: 100%;
+      max-width: 320px;
+    }
+
+    > .reinsurance-card > .reinsurance-card-content {
+      max-width: 460px;
+      padding-top: 0;
+    }
   }
 }

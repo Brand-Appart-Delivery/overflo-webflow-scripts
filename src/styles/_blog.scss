@@ -77,29 +77,3 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-/* « Related articles » sur grand mobile : image à gauche, texte à droite (la
-   grille de deux colonnes laissait la troisième carte seule sur sa ligne). */
-@media screen and (min-width: 480px) and (max-width: 767px) {
-  .latest-article-list {
-    row-gap: var(--_spacing---space-6);
-
-    .blog-card {
-      display: grid;
-      grid-template-columns: 2fr 3fr;
-      gap: var(--_spacing---space-5);
-    }
-
-    .blog-card-banner {
-      width: 100%;
-      height: 100%;
-      aspect-ratio: auto;
-    }
-
-    .blog-card-content,
-    .blog-card-content--main {
-      gap: var(--_spacing---space-4);
-      min-width: 0;
-    }
-  }
-}

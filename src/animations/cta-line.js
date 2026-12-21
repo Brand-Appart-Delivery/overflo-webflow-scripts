@@ -1,7 +1,7 @@
 // src/animations/cta-line.js
 // CTA de bas de page : à l'arrivée sur le bloc, la ligne blanche se trace de
 // gauche à droite ; chaque point apparaît à son passage, avec la photo au-dessus.
-// Au survol d'une photo ou de son point, les deux réagissent ensemble.
+// Au survol d'une photo ou de son point, la photo grandit et zoome légèrement.
 //
 // Webflow : .cta-image-layer.is-line > .cta-line--stage > SVG (.cta-line-stroke,
 // .cta-line-dot) + photos .cta-line--photo, dans le même ordre que les points.
@@ -22,9 +22,10 @@ const PHOTO_DURATION = 0.7;
 const PHOTO_DELAY = 0.08;
 const POP_EASE = "back.out(1.5)";
 
-const HOVER_PHOTO_SCALE = 1.12;
-const HOVER_DOT_SCALE = 1.25;
-const HOVER_RING_SCALE = 1.8;
+const HOVER_FRAME_SCALE = 1.05; // le cadre
+const HOVER_IMAGE_SCALE = 1.03; // l'image dans son cadre
+const HOVER_DURATION = 0.6;
+const HOVER_EASE = "power2.out";
 
 // Longueur du tracé à l'abscisse x (la ligne avance toujours vers la droite).
 function lengthAtX(path, total, x) {
@@ -44,6 +45,17 @@ function dotX(path, dot) {
   return path.getCTM().inverse().multiply(dot.getCTM()).e;
 }
 
+// Survol de 0 à 1. La photo est une simple image, sans cadre autour : elle grandit
+// du total (cadre × zoom) et un masque arrondi la recoupe à la taille du cadre.
+function applyHover({ photo, hover, radius }) {
+  const zoom = 1 + (HOVER_IMAGE_SCALE - 1) * hover.progress;
+  const frame = 1 + (HOVER_FRAME_SCALE - 1) * hover.progress;
+  gsap.set(photo, { scale: frame * zoom });
+  photo.style.clipPath = hover.progress
+    ? `inset(${(1 - 1 / zoom) * 50}% round calc(${radius} / ${zoom}))`
+    : "";
+}
+
 export function initCtaLine(root = document) {
   if (!hasGsap() || !hasScrollTrigger() || prefersReducedMotion()) return;
 
@@ -59,19 +71,18 @@ export function initCtaLine(root = document) {
     const points = Array.from(svg.querySelectorAll(".cta-line-dot"), (dot, index) => ({
       group: dot,
       dot: dot.firstElementChild,
-      circles: Array.from(dot.querySelectorAll("circle")), // [anneau, point]
       photo: photos[index],
+      radius: photos[index] ? getComputedStyle(photos[index]).borderTopLeftRadius : "0px",
+      hover: { progress: 0 },
       length: 0,
       shown: false,
       ready: false, // apparition terminée : le survol peut agir
       hovered: false,
     }));
     const dots = points.map((point) => point.dot);
-    const circles = points.flatMap((point) => point.circles);
 
     gsap.set(stroke, { strokeDasharray: total, strokeDashoffset: total });
     gsap.set(dots, { scale: 0, transformOrigin: "50% 50%" });
-    gsap.set(circles, { transformOrigin: "50% 50%" });
     // Chaque photo sort de son point : vers le haut, ou vers le bas si elle est dessous.
     points.forEach(({ photo, group }) => {
       if (!photo) return;
@@ -87,14 +98,13 @@ export function initCtaLine(root = document) {
 
     function renderHover(point) {
       if (!point.ready) return;
-      const { hovered } = point;
-      const [ring, core] = point.circles;
-      const motion = hovered
-        ? { duration: 0.45, ease: "back.out(2)", overwrite: "auto" }
-        : { duration: 0.4, ease: "power2.out", overwrite: "auto" };
-      gsap.to(point.photo, { scale: hovered ? HOVER_PHOTO_SCALE : 1, ...motion });
-      gsap.to(core, { scale: hovered ? HOVER_DOT_SCALE : 1, ...motion });
-      gsap.to(ring, { scale: hovered ? HOVER_RING_SCALE : 1, ...motion });
+      gsap.to(point.hover, {
+        progress: point.hovered ? 1 : 0,
+        duration: HOVER_DURATION,
+        ease: HOVER_EASE,
+        overwrite: true,
+        onUpdate: () => applyHover(point),
+      });
     }
 
     function bindHover(point) {
@@ -112,7 +122,7 @@ export function initCtaLine(root = document) {
       });
     }
 
-    points.filter((point) => point.photo && point.circles.length === 2).forEach(bindHover);
+    points.filter((point) => point.photo).forEach(bindHover);
 
     function show(point) {
       point.shown = true;
@@ -127,6 +137,7 @@ export function initCtaLine(root = document) {
         ease: POP_EASE,
         onComplete() {
           point.ready = true;
+          gsap.set(point.photo, { transformOrigin: "50% 50%" });
           if (point.hovered) renderHover(point);
         },
       });
@@ -167,13 +178,14 @@ export function initCtaLine(root = document) {
       if (!reduced) return;
       trigger.kill();
       tween?.kill();
-      gsap.killTweensOf([...dots, ...circles, ...photos]);
+      gsap.killTweensOf([...dots, ...photos, ...points.map((point) => point.hover)]);
       gsap.set(stroke, { clearProps: "strokeDasharray,strokeDashoffset" });
-      gsap.set([...dots, ...circles], { scale: 1 });
-      gsap.set(photos, { autoAlpha: 1, scale: 1, y: 0 });
+      gsap.set(dots, { scale: 1 });
+      gsap.set(photos, { autoAlpha: 1, scale: 1, y: 0, clearProps: "clipPath" });
       points.forEach((point) => {
         point.shown = true;
         point.ready = false;
+        point.hover.progress = 0;
       });
     }, cta);
   });
