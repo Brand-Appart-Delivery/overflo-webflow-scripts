@@ -38,14 +38,16 @@ La vidéo est déjà dans le composant. Dans les propriétés de la carte, group
 
 | Propriété | Rôle |
 |---|---|
-| Show Video | affiche la vidéo à la place de l'image |
+| Show Video | affiche la vidéo |
+| Show Image | affiche l'image : à désactiver quand la carte a une vidéo |
+| Video Poster | URL de l'image affichée avant la lecture |
 | Video URL | fichier .webm |
 | Video URL (hevc) | fichier .mov |
 | Video Loop, Video Replay, Video Delay, Video Loop Delay | mêmes options que ci-dessous |
 
 Video Loop Delay vaut 2000 par défaut ; à `0`, la vidéo ne repart pas.
 
-L'image de la carte (**Image**) sert d'affiche : elle est posée juste après la vidéo, cachée en CSS (`styles/_base.scss`), et lue par le script.
+Pour une carte avec vidéo : Show Video activé, Show Image désactivé. Si les deux restent activés, le site n'affiche que la vidéo, mais le Designer montre les deux.
 
 ---
 
