@@ -13,7 +13,7 @@ import { hasGsap, hasScrollTrigger } from "../utils/env.js";
 const START = "top 50%";
 const LINE_EASE = "sine.inOut";
 // Durée du tracé selon la largeur visible, pour garder la même allure partout.
-const DURATION_MIN = 1.5;
+const DURATION_MIN = 2;
 const DURATION_MAX = 2.8;
 const DURATION_PER_PX = 0.0018;
 
@@ -38,6 +38,12 @@ function lengthAtX(path, total, x) {
   return high;
 }
 
+// Abscisse d'un point dans le repère de la ligne. Sur téléphone, le SVG replace
+// les points en CSS : on lit donc la position réelle, pas l'attribut.
+function dotX(path, dot) {
+  return path.getCTM().inverse().multiply(dot.getCTM()).e;
+}
+
 export function initCtaLine(root = document) {
   if (!hasGsap() || !hasScrollTrigger() || prefersReducedMotion()) return;
 
@@ -51,10 +57,11 @@ export function initCtaLine(root = document) {
     const photos = Array.from(cta.querySelectorAll(".cta-line--photo"));
     const total = path.getTotalLength();
     const points = Array.from(svg.querySelectorAll(".cta-line-dot"), (dot, index) => ({
+      group: dot,
       dot: dot.firstElementChild,
       circles: Array.from(dot.querySelectorAll("circle")), // [anneau, point]
       photo: photos[index],
-      length: lengthAtX(path, total, dot.transform.baseVal.getItem(0).matrix.e),
+      length: 0,
       shown: false,
       ready: false, // apparition terminée : le survol peut agir
       hovered: false,
@@ -65,7 +72,18 @@ export function initCtaLine(root = document) {
     gsap.set(stroke, { strokeDasharray: total, strokeDashoffset: total });
     gsap.set(dots, { scale: 0, transformOrigin: "50% 50%" });
     gsap.set(circles, { transformOrigin: "50% 50%" });
-    gsap.set(photos, { autoAlpha: 0, scale: 0.6, y: 14, transformOrigin: "50% 100%" });
+    // Chaque photo sort de son point : vers le haut, ou vers le bas si elle est dessous.
+    points.forEach(({ photo, group }) => {
+      if (!photo) return;
+      const rect = photo.getBoundingClientRect();
+      const below = rect.top + rect.height / 2 > group.getScreenCTM().f;
+      gsap.set(photo, {
+        autoAlpha: 0,
+        scale: 0.6,
+        y: below ? -14 : 14,
+        transformOrigin: below ? "50% 0%" : "50% 100%",
+      });
+    });
 
     function renderHover(point) {
       if (!point.ready) return;
@@ -127,6 +145,7 @@ export function initCtaLine(root = document) {
       const svgRect = svg.getBoundingClientRect();
       const toX = (px) => ((px - svgRect.left) / svgRect.width) * svg.viewBox.baseVal.width;
       const front = { length: lengthAtX(path, total, toX(ctaRect.left)) };
+      points.forEach((point) => (point.length = lengthAtX(path, total, dotX(path, point.group))));
 
       tween = gsap.to(front, {
         length: lengthAtX(path, total, toX(ctaRect.right)),
