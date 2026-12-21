@@ -1,0 +1,24 @@
+// ═══════════════════════════════════════════════════════════
+// CTA-LINE — survol des photos et des points de la ligne du CTA
+// (animation : src/animations/cta-line.js)
+// ═══════════════════════════════════════════════════════════
+
+@media (hover: hover) {
+  // Les calques de montagnes passent devant les photos : ils laissent
+  // passer la souris, seuls les photos et les points la reçoivent.
+  .cta-image-layer {
+    pointer-events: none;
+  }
+
+  .cta-line--photo,
+  .cta-line-dot {
+    pointer-events: auto;
+  }
+
+  // Zone de survol élargie autour de chaque petit point, invisible.
+  .cta-line-dot circle:first-child {
+    stroke: transparent;
+    stroke-width: 48px;
+    pointer-events: all;
+  }
+}
