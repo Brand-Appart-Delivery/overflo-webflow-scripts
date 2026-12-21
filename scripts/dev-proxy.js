@@ -9,7 +9,9 @@ http
   .createServer((req, res) => {
     const proxyReq = http.request(
       {
-        hostname: "localhost",
+        // 127.0.0.1 et pas "localhost" : un autre projet (Docker) peut occuper le
+        // port 3000 en IPv6, et le tunnel servirait alors sa page 404.
+        hostname: "127.0.0.1",
         port: TARGET_PORT,
         path: req.url,
         method: req.method,

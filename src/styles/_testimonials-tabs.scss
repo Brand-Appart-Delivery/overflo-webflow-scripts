@@ -1,0 +1,40 @@
+/* Partners, « Our approach to partnerships » : citations changées par les logos
+   (components/testimonials-tabs.js pose .is-stacked et .is-active). Elles sont
+   superposées : la zone garde la hauteur de la plus longue, et les logos en
+   dessous ne bougent pas. */
+.is-stacked {
+  display: grid;
+
+  > .testimonials-item {
+    grid-area: 1 / 1;
+    display: flex;
+    min-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    /* Sortie : fondu rapide sur place, puis retour en bas une fois invisible. */
+    transition:
+      opacity 0.2s ease,
+      visibility 0s 0.2s,
+      transform 0s 0.2s;
+
+    &.is-active {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      /* Entrée : après la sortie de la précédente. */
+      transition:
+        opacity 0.45s ease 0.15s,
+        visibility 0s 0.15s,
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-stacked > .testimonials-item,
+  .is-stacked > .testimonials-item.is-active {
+    transform: none;
+    transition: none;
+  }
+}

@@ -1,0 +1,31 @@
+/* Icônes : même épaisseur de trait à l'écran partout, un seul réglage.
+   Leurs dessins ont des cadres différents (18, 20, 24) : sans
+   non-scaling-stroke, le même tracé sort plus ou moins épais selon l'icône.
+   Les étoiles et les logos (réseaux sur les articles, Overflo) sont exclus. */
+:root {
+  --icon-stroke: 1.25px;
+}
+
+:is(.icon, .custom-select-chevron, .video-play-pause) [stroke]:not(.star-icon *, .social-row *) {
+  vector-effect: non-scaling-stroke;
+  stroke-width: var(--icon-stroke);
+}
+
+/* Croix de la modale : le trait est posé sur le svg. */
+.app-modal-close path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: var(--icon-stroke);
+}
+
+/* Chevron du fil d'Ariane : forme pleine de 1px, complétée au même trait. */
+.breadcrumb-chevron path {
+  vector-effect: non-scaling-stroke;
+  stroke: currentColor;
+  stroke-width: 0.25px;
+}
+
+/* Une icône garde sa taille quand le texte voisin passe sur deux lignes. */
+.icon-xs,
+.icon-xxs {
+  flex: none;
+}

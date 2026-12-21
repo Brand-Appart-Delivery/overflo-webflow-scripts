@@ -5,6 +5,18 @@
   overflow: hidden;
 }
 
+/* Survol : même opacité que les liens du site. Sur le contenu et non sur la
+   carte, dont l'opacité est pilotée par animations/fade-reveals.js. */
+@media (hover: hover) {
+  .blog-card > * {
+    transition: opacity 0.2s ease;
+  }
+
+  .blog-card:hover > * {
+    opacity: 0.75;
+  }
+}
+
 .blog-list-empty {
   display: none;
 
@@ -44,5 +56,49 @@
   }
   to {
     transform: translateX(calc(-1 * var(--marquee-distance, 100%)));
+  }
+}
+
+/* Étiquette de catégorie : blanche par défaut, invisible sur les blocs blancs. */
+:is(.latest-article--content, .blog-list--content) .blog-card .label {
+  background-color: var(--_colors---text--background-primary);
+}
+
+/* Listes d'articles en mobile : plus d'espace entre deux cartes qu'à
+   l'intérieur d'une carte. */
+@media screen and (max-width: 767px) {
+  .latest-article-list,
+  .blog-list-grid {
+    row-gap: var(--_spacing---space-7);
+  }
+
+  .latest-article-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* « Related articles » sur grand mobile : image à gauche, texte à droite (la
+   grille de deux colonnes laissait la troisième carte seule sur sa ligne). */
+@media screen and (min-width: 480px) and (max-width: 767px) {
+  .latest-article-list {
+    row-gap: var(--_spacing---space-6);
+
+    .blog-card {
+      display: grid;
+      grid-template-columns: 2fr 3fr;
+      gap: var(--_spacing---space-5);
+    }
+
+    .blog-card-banner {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+
+    .blog-card-content,
+    .blog-card-content--main {
+      gap: var(--_spacing---space-4);
+      min-width: 0;
+    }
   }
 }

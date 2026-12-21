@@ -1,0 +1,150 @@
+/* Rythme vertical commun à tout le site. Chaque écart a une seule valeur,
+   fluide de 375 à 1440px de large, au lieu d'une valeur par section :
+
+   --gap-title    titre → texte qui l'accompagne          16 → 20px
+   --gap-actions  texte → boutons (hero)                  32px
+   --gap-header   titre de section → son contenu          48 → 64px
+   --gap-hero     titre du hero → la suite                32 → 48px
+   --gap-media    texte ou boutons du hero → l'écran      56 → 80px
+   --gap-cards    entre deux cartes d'une grille          16px
+
+   Haut et bas des sections : --_spacing---space-9 (80 → 96px, réglé dans
+   Webflow). Marges intérieures des cartes : _card-padding.scss. */
+:root {
+  --gap-title: clamp(1rem, 0.912rem + 0.376vw, 1.25rem);
+  --gap-actions: 2rem;
+  --gap-header: clamp(3rem, 2.648rem + 1.502vw, 4rem);
+  --gap-hero: clamp(2rem, 1.648rem + 1.502vw, 3rem);
+  --gap-media: clamp(3.5rem, 2.972rem + 2.254vw, 5rem);
+  --gap-cards: 1rem;
+}
+
+/* Titre → texte. */
+.home-header-content-top,
+.why-header,
+.bento-header,
+.zoom-header,
+.pricing-header,
+.quick-answer-header,
+.social-proof-header,
+.contact-header--top,
+.leatest-article-header,
+.container-header-subtitle,
+.container:has(> .container-steps) > .container-header {
+  row-gap: var(--gap-title);
+}
+
+.slider-header {
+  row-gap: var(--gap-title);
+
+  /* Flèches du carrousel : un peu détachées du texte. */
+  > .row {
+    margin-top: var(--_spacing---space-2);
+  }
+}
+
+/* Fil d'Ariane → titre : il annonce le titre, il en reste proche (sa marge
+   Webflow s'ajoutait à l'écart entre les éléments de l'en-tête). */
+.header-content > .breadcrumbs {
+  margin-bottom: calc(var(--gap-title) - var(--_spacing---space-6));
+}
+
+/* Texte → boutons des stores. */
+.home-header-content {
+  row-gap: var(--gap-actions);
+
+  /* Pas de mot seul sur la dernière ligne. */
+  .text-lg {
+    text-wrap: balance;
+  }
+}
+
+/* Titre de section → contenu. */
+.bento--content,
+.trio--content,
+.showcase--content,
+.pricing--content,
+.help-center--content,
+.reinsurance--content {
+  row-gap: var(--gap-header);
+}
+
+/* Haut et bas des sections posées sur le fond de la page. */
+.reinsurance--content,
+.quick-answer--content,
+.contact-content {
+  padding-block: var(--_spacing---space-9);
+}
+
+.help-center--content {
+  padding-top: var(--_spacing---space-9);
+}
+
+/* Grilles de cartes. */
+.help-grid,
+.trio-list {
+  gap: var(--gap-cards);
+}
+
+@media screen and (max-width: 991px) {
+  .home-header--text {
+    row-gap: var(--gap-hero);
+  }
+
+  /* L'écran du téléphone respire sous le texte et les boutons. */
+  .home-header-banner {
+    margin-top: calc(var(--gap-media) - var(--gap-hero));
+  }
+
+  .zoom--content {
+    row-gap: var(--gap-header);
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .how-track,
+  .quick-answer--content {
+    row-gap: var(--gap-header);
+  }
+
+  .how--content {
+    padding-block: var(--_spacing---space-8);
+  }
+
+  .zoom--content {
+    padding-top: var(--_spacing---space-8);
+  }
+
+  /* Blocs qui répartissent leur contenu en hauteur sur desktop : sur mobile, ils
+     suivent leur contenu, avec le même écart partout. */
+  .social-proof--left,
+  .duo-header,
+  .story-header {
+    height: auto;
+    row-gap: var(--gap-media);
+  }
+
+  /* Titre en haut, texte en bas : assez haut pour que le bloc respire. */
+  .duo-header,
+  .story-header {
+    min-height: clamp(18rem, 42svh, 24rem);
+    justify-content: space-between;
+  }
+
+  /* Cartes Partners l'une sous l'autre ; les blocs à icône, sans fond, gardent
+     plus d'air. */
+  .reinsurance-grid {
+    row-gap: var(--gap-cards);
+
+    > .icon-card {
+      margin-top: var(--_spacing---space-3);
+    }
+  }
+
+  /* Articles l'un sous l'autre : plus d'espace entre deux cartes qu'à
+     l'intérieur d'une carte. */
+  .blog-news-grid,
+  .blog-news-secondary {
+    row-gap: var(--_spacing---space-7);
+  }
+}

@@ -9,6 +9,9 @@ exacte du dernier deploy :
    puis `.../main.js`. Chaque deploy a sa propre adresse (tag `vX.Y.Z`), donc
    aucun navigateur ne garde un ancien fichier.
 3. Si `version.json` ne répond pas (1,5 s max), repli sur `@main`.
+4. La page reste masquée (`html.is-styling`) jusqu'à l'arrivée de `main.css`,
+   puis des polices (600 ms de plus au maximum), sinon le contenu s'affiche avec
+   les seuls styles Webflow et saute quand `main.css` arrive. Limite : 2,5 s.
 
 En staging (`*.webflow.io`), avec `FORCE_PROD = false`, le chargeur essaie
 d'abord le serveur local (`npm run dev`) puis le tunnel, avec rechargement
@@ -25,8 +28,22 @@ Réglages du site → Custom code. Remplace les deux anciens scripts du chargeur
 ### Head code
 
 ```html
+<link href="https://cdn.jsdelivr.net" rel="preconnect" />
+
+<!-- Page masquée jusqu'à l'arrivée de main.css et des polices (2,5 s max) : évite le saut de mise en page -->
+<style>
+  html.is-styling body {
+    visibility: hidden;
+  }
+</style>
+
 <script>
   (function () {
+    const root = document.documentElement;
+    const showPage = function () { root.classList.remove('is-styling'); };
+    root.classList.add('is-styling');
+    setTimeout(showPage, 2500);
+
     const FORCE_PROD = true;
 
     const REPO = 'MrLimmZ/Overflo-scripts';
@@ -69,6 +86,12 @@ Réglages du site → Custom code. Remplace les deux anciens scripts du chargeur
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = o.base + '/main.css';
+      link.onerror = showPage;
+      link.onload = function () {
+        // Polices : 600 ms de plus au maximum.
+        setTimeout(showPage, 600);
+        requestAnimationFrame(function () { document.fonts.ready.then(showPage); });
+      };
       document.head.appendChild(link);
       console.log('[Overflo] CSS :', link.href);
       if (o.dev) {

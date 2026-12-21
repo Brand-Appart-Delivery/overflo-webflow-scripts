@@ -1,33 +1,15 @@
 // src/sections/large-quote.js
 //
 // ".large-quote" : la citation est découpée en lignes visuelles qui se
-// remplissent l'une après l'autre au scroll. Desktop : section épinglée (plus
-// la citation est longue, plus la distance par ligne est courte). Mobile :
-// pas de pin, la progression suit le scroll avec un léger lissage.
-// data-quote-pace sur la section multiplie la distance de scroll.
+// remplissent l'une après l'autre pendant que le texte traverse l'écran. La
+// section n'est jamais épinglée : la progression suit le scroll, avec un léger
+// lissage.
 
 import { prefersReducedMotion, onMotionPreferenceChange } from "../utils/motion.js";
 import { hasScrollTrigger, BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
 import { onMediaChange, onWidthResize } from "../utils/listeners.js";
 
-const MOBILE_SMOOTH_EASE = 0.15;
-
-const BASE_LINE_DISTANCE_VH = 0.8;
-const REFERENCE_LINE_COUNT = 4;
-const MIN_LINE_DISTANCE_VH = 0.35;
-const TAPER_EXPONENT = 0.5;
-
-function computeLineDistanceVh(lineCount) {
-  if (lineCount <= REFERENCE_LINE_COUNT) return BASE_LINE_DISTANCE_VH;
-  const ratio = REFERENCE_LINE_COUNT / lineCount;
-  const scaled = BASE_LINE_DISTANCE_VH * Math.pow(ratio, TAPER_EXPONENT);
-  return Math.max(MIN_LINE_DISTANCE_VH, scaled);
-}
-
-function getPaceMultiplier(section) {
-  const raw = parseFloat(section.dataset.quotePace);
-  return Number.isFinite(raw) && raw > 0 ? raw : 1;
-}
+const SMOOTH_EASE = 0.15;
 
 function splitIntoWordTokens(html) {
   const withMarkers = html.replace(/<br\s*\/?>/gi, " \n ");
@@ -145,46 +127,32 @@ export function initLargeQuoteReveal(root = document) {
     total = overlays.length;
   }
 
-  function createPinnedScrollAnimation() {
-    return ScrollTrigger.create({
-      id: "large-quote-reveal",
-      trigger: section,
-      start: "top top+=1",
-      end: () => {
-        const lineDistanceVh = computeLineDistanceVh(total);
-        const paceMultiplier = getPaceMultiplier(section);
-        return "+=" + total * window.innerHeight * lineDistanceVh * paceMultiplier;
-      },
-      pin: true,
-      pinType: "transform",
-      pinSpacing: true,
-      scrub: 0.5,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => updateOverlays(self.progress),
-    });
-  }
-
-  function createUnpinnedScrollAnimation() {
+  function createScrollAnimation() {
     let targetProgress = 0;
     let currentProgress = 0;
     let rafId = null;
 
     function tick() {
-      currentProgress += (targetProgress - currentProgress) * MOBILE_SMOOTH_EASE;
+      currentProgress += (targetProgress - currentProgress) * SMOOTH_EASE;
+      // Arrivé à la cible : on s'arrête (sinon le masque est redessiné à
+      // chaque image, même section hors écran).
+      const settled = Math.abs(targetProgress - currentProgress) < 0.001;
+      if (settled) currentProgress = targetProgress;
       updateOverlays(currentProgress);
-      rafId = requestAnimationFrame(tick);
+      rafId = settled ? null : requestAnimationFrame(tick);
     }
-    rafId = requestAnimationFrame(tick);
+    updateOverlays(0);
 
     const trigger = ScrollTrigger.create({
-      id: "large-quote-reveal-mobile",
-      trigger: section,
-      start: "top 70%",      // Démarre quand le haut atteint 30% du bas de l'écran
-      end: "bottom 70%",   // Finit quand le bas atteint 30% du bas de l'écran
+      id: "large-quote-reveal",
+      // Desktop : la section fait un écran de haut, on suit donc le texte.
+      trigger: mobileMq.matches ? section : textEl,
+      start: mobileMq.matches ? "top 70%" : "top 85%",
+      end: mobileMq.matches ? "bottom 70%" : "bottom 55%",
       invalidateOnRefresh: true,
       onUpdate: (self) => {
         targetProgress = self.progress;
+        if (!rafId) rafId = requestAnimationFrame(tick);
       },
       onKill: () => {
         if (rafId) cancelAnimationFrame(rafId);
@@ -203,11 +171,8 @@ export function initLargeQuoteReveal(root = document) {
 
     if (prefersReducedMotion()) {
       applyStaticState();
-    } else if (mobileMq.matches) {
-      st = createUnpinnedScrollAnimation();
-      ScrollTrigger.refresh();
     } else {
-      st = createPinnedScrollAnimation();
+      st = createScrollAnimation();
       ScrollTrigger.refresh();
     }
   }

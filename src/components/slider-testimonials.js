@@ -57,6 +57,14 @@ export function initSliderTestimonials(root = document) {
   const starIcons = items.map((item) => Array.from(item.querySelectorAll(".stars-list > .icon-xs")));
   let contentOffsets = items.map(() => 0);
 
+  // Position dans la carte sans tenir compte des transformations (au resize, les
+  // contenus des cartes latérales sont déjà décalés vers le bas).
+  function layoutTop(el, ancestor) {
+    let top = 0;
+    for (let node = el; node && node !== ancestor; node = node.offsetParent) top += node.offsetTop;
+    return top;
+  }
+
   // Distance pour cacher le contenu de chaque carte sous le bas de la carte.
   function computeContentOffsets() {
     contentOffsets = items.map((item, index) => {
@@ -64,7 +72,7 @@ export function initSliderTestimonials(root = document) {
       const card = cards[index];
       if (!content || !card) return 0;
       const distance =
-        card.getBoundingClientRect().bottom - content.getBoundingClientRect().top + CONTENT_HIDE_BUFFER;
+        layoutTop(card, item) + card.offsetHeight - layoutTop(content, item) + CONTENT_HIDE_BUFFER;
       return Math.max(distance, 0);
     });
   }

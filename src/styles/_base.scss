@@ -2,8 +2,41 @@
   color: var(--_colors---text--text-primary);
 }
 
-.social-button.is-hover {
-  color: var(--_colors---text--text-light);
+/* Même survol que les badges stores, dans le footer et sur Contact (fond
+   beige, sans le remplissage foncé). */
+.social-button {
+  transition: none;
+
+  .button-bg-circle {
+    display: none;
+  }
+
+  &:hover {
+    background-color: var(--_tokens---beige--300);
+  }
+}
+
+/* Footer à l'écran : le rebond du navigateur est remplacé par le nôtre, qui
+   garde le logo en place (components/footer-bounce.js). */
+html.no-bounce {
+  overscroll-behavior-y: none;
+}
+
+/* Home : la zone découverte par le rebond en haut de page prend le blanc du
+   cadre du hero, au lieu du beige du body. */
+html:has(.home-header) {
+  background-color: var(--_colors---text--background-thirdly);
+}
+
+@media screen and (max-width: 767px) {
+  /* Portraits de l'équipe : l'un sous l'autre sur tout le mobile. */
+  .story--content {
+    grid-template-columns: minmax(0, 1fr);
+
+    > * {
+      grid-column: 1 !important; /* Webflow place l'en-tête sur deux colonnes */
+    }
+  }
 }
 
 .icon-button.is-disabled {
@@ -19,13 +52,14 @@ img {
 }
 
 /* Badges App Store / Google Play : même taille dans tous les navigateurs.
-   La hauteur vient de Webflow ; la largeur suit la proportion des images
-   (283 × 96) au lieu de dépendre d'un height: 100% dans un flex, que Safari
-   et Firefox ne calculent pas comme Chrome. */
+   La largeur est calculée depuis la hauteur, avec la proportion des images
+   (283 × 96). Pas d'aspect-ratio + width: auto : iOS mesure alors l'image
+   (en %) à 0 et le badge devient une barre de quelques pixels. */
 a.store-link {
+  --store-height: var(--_spacing---space-7);
   flex: none;
-  width: auto;
-  aspect-ratio: 283 / 96;
+  height: var(--store-height);
+  width: calc(var(--store-height) * 283 / 96);
 }
 
 .store-link img {
@@ -179,4 +213,9 @@ a.store-link {
 
 .product-header-list-item video {
   width: 100%;
+}
+
+/* CTA du bas de page : pas de mot seul sur la dernière ligne en mobile. */
+.cta-section :is(h2, h3) {
+  text-wrap: balance;
 }

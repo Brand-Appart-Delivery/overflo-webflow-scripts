@@ -50,3 +50,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+// Logo à la place du titre « Overflo » (content/pricing-logo.js) : même hauteur
+// de ligne que les titres voisins, pour garder les listes alignées.
+.pricing-table-logo {
+  display: block;
+  width: auto;
+  height: 1.1em;
+}
+
+// Le bouton garde son texte sur une ligne quand la colonne est étroite.
+.showcase-content-box .button {
+  flex: none;
+  white-space: nowrap;
+}

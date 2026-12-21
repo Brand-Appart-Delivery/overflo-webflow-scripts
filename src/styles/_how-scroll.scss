@@ -1,3 +1,43 @@
+/* Slider ".how" (voir sections/how-horizontal-scroll.js) : défilement natif avec
+   accroche, dans .how--content (titre + cartes) sur desktop et tablette, dans
+   .how-list (cartes seules) sur mobile. */
+@mixin how-scroller {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain; // pas de retour arrière du navigateur au bout
+  scroll-padding-left: var(--_spacing---space-page);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.how-list > * {
+  scroll-snap-align: start;
+}
+
+.how.is-scrollable .how--content {
+  @media (hover: hover) and (pointer: fine) {
+    cursor: grab;
+  }
+}
+
+.how.is-dragging {
+  .how--content,
+  .how-list {
+    scroll-snap-type: none;
+  }
+
+  .how--content {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  &.is-scrollable .how--content:active {
+    cursor: grabbing;
+  }
+}
+
 @media screen and (min-width: 768px) {
   .how {
     display: flex;
@@ -5,72 +45,92 @@
     overflow: hidden;
   }
 
+  // La marge de droite est portée par le track : Safari ignore celle d'un
+  // conteneur qui défile.
+  .how--content {
+    @include how-scroller;
+    scroll-snap-type: x proximity;
+    padding-right: 0;
+  }
+
   .how-track {
     display: flex;
     flex-flow: row;
     align-items: center;
+    align-self: stretch;
+    flex-shrink: 0;
     width: max-content;
     min-width: max-content;
-    flex-shrink: 0;
-    will-change: transform;
+    padding-right: var(--_spacing---space-page);
+  }
+
+  .how-header {
+    scroll-snap-align: start;
   }
 
   .how-list {
     flex-shrink: 0;
-  }
-
-  /* Les cartes remplissent la hauteur de la section épinglée (100vh) au lieu
-     de garder 553 px fixes, ce qui laissait de grandes bandes vides en haut et
-     en bas. La proportion d'origine (396 × 553) est gardée pour ne pas rogner
-     davantage les écrans ; plafond pour les très grands écrans. */
-  .how-track {
-    align-self: stretch;
-  }
-
-  .how-list {
-    align-items: center;
+    align-items: flex-start;
+    align-self: center;
+    width: auto;
+    height: auto;
   }
 
   // Élément de liste CMS entre .how-list et .how-card.
   .how-list > * {
-    display: flex;
-    align-items: center;
-    height: 100%;
+    flex: none;
+    transition:
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+
+    @for $i from 2 through 4 {
+      &:nth-child(#{$i}) {
+        transition-delay: #{($i - 1) * 0.08}s;
+      }
+    }
   }
 
-  // Jamais plus petite qu'avant (553 px) : sur un écran bas, la carte déborde
-  // un peu dans la marge, de façon égale en haut et en bas.
+  .how-list.is-waiting > * {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+
+  /* La taille des cartes suit la hauteur de l'écran, pour que la section tienne
+     en un écran sans passer sous la navbar. Largeur calculée ici : sinon Safari
+     prend celle de l'image d'origine. */
+  .how {
+    --how-card-height: clamp(480px, 100svh - 16px - 2 * var(--_spacing---space-10), 760px);
+  }
+
+  .how--content {
+    min-height: calc(var(--how-card-height) + 2 * var(--_spacing---space-6));
+  }
+
   .how-card {
     flex: none;
-    width: auto;
-    height: 100%;
-    min-height: 553px;
-    max-height: 760px;
-    aspect-ratio: 396 / 553;
+    width: calc(var(--how-card-height) * 396 / 553);
+    height: auto;
   }
+
+  .how-card-banner {
+    aspect-ratio: 396 / 456;
+  }
+}
+
+/* Même hauteur d'image pour toutes les cartes : sinon une carte au sous-titre
+   sur deux lignes a une image plus courte et un titre plus haut que les autres
+   (retour client 077). */
+.how-card-banner {
+  flex: none;
 }
 
 @media screen and (max-width: 767px) {
   .how-list {
+    @include how-scroller;
     scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    scroll-padding-left: var(--_spacing---space-page);
-    -ms-overflow-style: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
   }
 
-  .how-list > * {
-    scroll-snap-align: start;
-  }
-
-  /* Même hauteur d'image pour toutes les cartes : sinon une carte au
-     sous-titre d'une seule ligne a une image plus haute et un titre plus bas
-     que les autres (retour client 077). */
   .how-card-banner {
-    flex: none;
     aspect-ratio: 264 / 317;
   }
 }

@@ -1,0 +1,47 @@
+/* « What Overflo does for you » en tablette et mobile. */
+
+/* Titre et texte toujours au-dessus de l'animation (sur desktop, la 2e rangée
+   les a en dessous). */
+@media screen and (max-width: 991px) {
+  .bento-grid .reinsurance-card {
+    flex-flow: column-reverse;
+    justify-content: flex-end;
+    gap: 0;
+  }
+}
+
+/* Deux colonnes dès que deux cartes tiennent côte à côte ; la 5e carte prend
+   toute la largeur (texte à gauche, animation à droite). */
+@media screen and (min-width: 560px) and (max-width: 991px) {
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+
+    > div {
+      grid-area: auto !important; /* placements Webflow posés par id */
+      min-width: 0;
+    }
+
+    /* Textes de hauteurs différentes : les animations restent alignées en bas. */
+    .reinsurance-card {
+      justify-content: space-between;
+    }
+
+    > div:last-child:nth-child(odd) {
+      grid-column: 1 / -1 !important;
+
+      .reinsurance-card {
+        flex-flow: row-reverse;
+        align-items: center;
+
+        > :first-child,
+        > :last-child {
+          flex: 1 1 50%;
+          width: 50%;
+          min-width: 0;
+        }
+      }
+    }
+  }
+}

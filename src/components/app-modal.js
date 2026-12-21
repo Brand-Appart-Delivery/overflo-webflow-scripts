@@ -20,6 +20,8 @@
 // QR code : pointe vers le site avec ?get-app. Ouvert sur téléphone, il
 // redirige vers le bon store ; sur ordinateur, il ouvre la modale.
 
+import { BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
+
 const QR_LIB_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
 const QUERY_PARAM = "get-app";
 
@@ -253,10 +255,13 @@ export function openAppModal() {
 
   const isDesktop = getPlatform() === "desktop";
   modal.classList.toggle("is-mobile", !isDesktop);
-  modal.querySelector(".app-modal-lead").textContent = isDesktop ? CONTENT.text : CONTENT.textMobile;
+  // Pas de QR code sur téléphone, ni dans une fenêtre étroite : le texte n'invite
+  // alors pas à le scanner.
+  const showQr = isDesktop && !maxWidthQuery(BREAKPOINTS.mobile).matches;
+  modal.querySelector(".app-modal-lead").textContent = showQr ? CONTENT.text : CONTENT.textMobile;
   const qr = modal.querySelector(".app-modal-qr");
-  qr.hidden = !isDesktop;
-  if (isDesktop) renderQr(qr);
+  qr.hidden = !showQr;
+  if (showQr) renderQr(qr);
 
   lastFocus = document.activeElement;
   modal.hidden = false;

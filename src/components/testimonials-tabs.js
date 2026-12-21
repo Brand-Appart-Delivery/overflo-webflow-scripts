@@ -46,7 +46,7 @@ export function initTestimonialsTabs(root = document) {
     pairs.forEach(({ key: itemKey, btn, item }) => {
       const isActive = itemKey === key;
 
-      item.style.display = isActive ? "flex" : "none";
+      item.classList.toggle("is-active", isActive);
       item.setAttribute("aria-hidden", isActive ? "false" : "true");
 
       btn.classList.toggle("is-active", isActive);
@@ -82,7 +82,7 @@ export function initTestimonialsTabs(root = document) {
   }
 
   const firstItem = items[0];
-  if (firstItem) {
-    showTestimonial(firstItem.dataset.testimonials);
-  }
+  showTestimonial(firstItem.dataset.testimonials);
+  // Citations superposées, fondu de l'une à l'autre : styles/_testimonials-tabs.scss.
+  firstItem.parentElement.classList.add("is-stacked");
 }

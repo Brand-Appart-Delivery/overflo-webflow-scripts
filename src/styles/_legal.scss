@@ -1,0 +1,112 @@
+/* Pages légales (Privacy Policy, Terms…) : sommaire à gauche, texte à droite,
+   sur la même grille que les articles. Sommaire : voir content/legal-toc.js. */
+$legal-width: 1080px;
+$legal-text-width: 680px;
+
+.container:has(> .container-steps) {
+  > .container-header {
+    max-width: $legal-width;
+    margin-bottom: 0;
+    flex-flow: column;
+    justify-content: flex-start;
+  }
+
+  .container-header-subtitle {
+    max-width: $legal-text-width;
+    margin-top: 0;
+  }
+}
+
+.container-steps {
+  width: 100%;
+  max-width: $legal-width;
+  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  align-items: start;
+  gap: var(--_spacing---space-7);
+
+  > .container-steps-list {
+    grid-column: 2;
+    width: 100%;
+    min-width: 0;
+    max-width: $legal-text-width;
+    gap: var(--_spacing---space-6);
+  }
+
+  .steps-item {
+    gap: var(--_spacing---space-3);
+
+    + .steps-item {
+      padding-top: var(--_spacing---space-6);
+      border-top: 1px solid var(--_tokens---beige--400);
+    }
+  }
+
+  .steps-item-title {
+    margin: 0;
+    font-size: 20px;
+    scroll-margin-top: 124px;
+  }
+
+  .badge {
+    width: 28px;
+    height: 28px;
+  }
+
+  .badge-label {
+    font-size: 13px;
+  }
+
+  .w-richtext :is(p, li) {
+    line-height: 1.65;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
+  .w-richtext p {
+    margin-block: 0 1em;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.legal-toc {
+  grid-column: 1;
+  position: sticky;
+  top: var(--_spacing---space-10);
+  min-width: 0;
+
+  .article-toc {
+    transition: transform 0.3s ease;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .container-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--_spacing---space-6);
+
+    > .container-steps-list {
+      grid-column: 1;
+      max-width: none;
+    }
+  }
+
+  /* Place du menu « Jump to section », ajouté par le JS : évite un saut. */
+  .container-steps:has(.steps-item:nth-child(3)):not(:has(.legal-toc)) {
+    padding-top: calc(46px + var(--_spacing---space-6));
+  }
+
+  .legal-toc {
+    position: static;
+
+    .custom-select,
+    select {
+      width: 100%;
+      max-width: none;
+    }
+  }
+}

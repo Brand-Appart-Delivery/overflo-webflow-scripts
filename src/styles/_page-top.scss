@@ -1,0 +1,41 @@
+/* Haut de page : même distance entre la navbar (fixe) et le premier contenu sur
+   toutes les pages. Un seul réglage : --page-top-gap (64px sur mobile, 88px dès
+   1440px de large). Home et Product sont centrés dans l'écran sur desktop. */
+:root {
+  --page-top-gap: clamp(4rem, 3.472rem + 2.254vw, 5.5rem);
+  --navbar-bottom: 75px;
+  --page-top: calc(var(--navbar-bottom) + var(--page-top-gap));
+}
+
+/* Espace déjà pris autour du contenu : 8px de section + 24px de bloc. */
+.page-container > section:first-child {
+  .container-header,
+  .header-content {
+    margin-top: calc(var(--page-top) - 32px);
+  }
+
+  .header-content {
+    row-gap: var(--_spacing---space-6);
+  }
+
+  .article-header {
+    padding-top: calc(var(--page-top) - 32px);
+  }
+}
+
+@media screen and (max-width: 991px) {
+  .home-header--content,
+  .product-header--content {
+    padding-top: calc(var(--page-top) - 8px);
+  }
+}
+
+@media screen and (max-width: 767px) {
+  :root {
+    --navbar-bottom: 63px;
+  }
+
+  .page-container > section:first-child .header-content {
+    margin-top: calc(var(--page-top) - 24px);
+  }
+}

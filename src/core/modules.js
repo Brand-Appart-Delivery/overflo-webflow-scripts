@@ -28,6 +28,8 @@ import { initCustomSelects } from "../components/custom-select.js";
 import { initSocialShare } from "../components/social-share.js";
 import { initLabelLinks } from "../components/label-links.js";
 import { initArticleToc } from "../content/article-toc.js";
+import { initLegalToc } from "../content/legal-toc.js";
+import { initFooterBounce } from "../components/footer-bounce.js";
 import { initLogoMarquee } from "../components/logo-marquee.js";
 import { initTestimonialsTabs } from "../components/testimonials-tabs.js";
 import { initSliderTestimonials } from "../components/slider-testimonials.js";
@@ -35,12 +37,13 @@ import { initDuoSlider } from "../components/duo-slider.js";
 import { initProductHeaderReveal } from "../animations/product-header-reveal.js";
 import { initFadeReveals } from "../animations/fade-reveals.js";
 import { initPricingStars } from "../animations/pricing-stars.js";
+import { initPricingLogo } from "../content/pricing-logo.js";
 import { initHelpQuickAnswer } from "../content/help-quick-answer.js";
 import { initStoryReveal } from "../animations/story-reveal.js";
 import { initEmbeds } from "../embeds/index.js";
 import { runSchema } from "../schema/index.js";
 
-import { initHomeHeaderSnap } from "../sections/home-header.js";
+import { initHomeHeader } from "../sections/home-header.js";
 import { initLargeQuoteReveal } from "../sections/large-quote.js";
 import { initWhyCardsConverge } from "../sections/why-cards-converge.js";
 import { initHowHorizontalScroll } from "../sections/how-horizontal-scroll.js";
@@ -66,6 +69,7 @@ export const PAGE_MODULES = [
   initFocusParallax,
   initButtonHover,
   initBlogFilter,
+  initLegalToc, // avant initCustomSelects, qui habille son <select>
   initCustomSelects,
   initSocialShare,
   initLabelLinks,
@@ -74,21 +78,23 @@ export const PAGE_MODULES = [
   initTestimonialsTabs,
   initSliderTestimonials,
   initDuoSlider,
+  initHowHorizontalScroll,
   initProductHeaderReveal,
   initFadeReveals,
   initPricingStars,
+  initPricingLogo,
   initHelpQuickAnswer,
   initStoryReveal,
   initEmbeds,
+  initFooterBounce,
   runSchema,
 ];
 
 // Scènes épinglées au scroll : chacune renvoie son ScrollTrigger principal (ou rien).
 export const PINNED_SECTIONS = [
-  initHomeHeaderSnap,
+  initHomeHeader, // avant initExplainSteps, qui l'anime au scroll
   initLargeQuoteReveal,
   initWhyCardsConverge,
-  initHowHorizontalScroll,
   initWhatStepsCrossfade,
   initZoomReveal,
   initExplainSteps,

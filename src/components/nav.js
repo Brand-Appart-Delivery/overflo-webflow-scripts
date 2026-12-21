@@ -2,11 +2,33 @@
 // Menu mobile : animation d'ouverture/fermeture, focus piégé, Échap pour fermer.
 
 import { prefersReducedMotion } from "../utils/motion.js";
+import { BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
+import { onMediaChange } from "../utils/listeners.js";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+function isCurrentPage(link) {
+  const trim = (path) => path.replace(/\/+$/, "");
+  const url = new URL(link.href, window.location.href);
+  return url.origin === window.location.origin && trim(url.pathname) === trim(window.location.pathname);
+}
+
+// Rubrique du menu pour les pages qui n'y figurent pas (articles, fiches d'aide).
+const SECTION_BY_FOLDER = { blogs: "/resources", helps: "/help" };
+
+// Menu mobile : lien de la page actuelle, ou de sa rubrique. Relancé à chaque
+// page, la navbar étant conservée entre deux pages.
+function markActiveMenuLink() {
+  const section = SECTION_BY_FOLDER[window.location.pathname.split("/")[1]];
+  document.querySelectorAll(".navbar-content--mobile .menu-link").forEach((link) => {
+    link.classList.toggle("is-active", isCurrentPage(link) || link.getAttribute("href") === section);
+  });
+}
+
 export function initNav(root = document) {
+  markActiveMenuLink();
+
   const navbar = root.querySelector(".navbar");
   const toggle = root.querySelector(".navbar-toggle");
   const panel = root.querySelector("#mobile-menu, .navbar-content--mobile");
@@ -143,6 +165,15 @@ export function initNav(root = document) {
     else openMenu();
   });
 
+  // Fenêtre élargie (ou tablette tournée) avec le menu ouvert : le burger
+  // n'existe plus à cette largeur, on ferme sans animation.
+  onMediaChange(maxWidthQuery(BREAKPOINTS.mobile), navbar, ({ matches }) => {
+    if (matches || !isOpen) return;
+    closeMenu({ restoreFocus: false });
+    gsap.killTweensOf(panel);
+    gsap.set(panel, { height: 0 });
+  });
+
   panel.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => closeMenu({ restoreFocus: false }));
   });
@@ -154,6 +185,17 @@ export function initNav(root = document) {
   navbar.addEventListener(
     "click",
     (e) => {
+      // Logo cliqué alors qu'on est déjà sur sa page (la home) : on recharge
+      // la page, qui repart en haut et rejoue son intro (retour client).
+      // Uniquement .navbar-logo : le burger est aussi un <a href="#"> dans .navbar-left.
+      const logo = e.target.closest("a.navbar-logo[href]");
+      if (logo && navbar.contains(logo) && isCurrentPage(logo)) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.location.reload();
+        return;
+      }
+
       const link = e.target.closest("a.w--current");
       if (!link || !navbar.contains(link) || link.closest(".navbar-toggle")) return;
       e.preventDefault();

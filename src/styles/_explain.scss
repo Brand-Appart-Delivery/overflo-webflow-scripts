@@ -1,10 +1,10 @@
 .video-play-pause-wrapper {
   z-index: 50;
   pointer-events: none;
-  display: none;
 }
 
 .video-play-pause {
+  position: relative;
   width: 28px;
   height: 28px;
   display: flex;
@@ -24,6 +24,21 @@
     transform 0.25s ease;
 
   --control-icon-color: var(--_colors---text--text-secondary);
+  color: var(--control-icon-color);
+
+  /* iOS : retire le style natif des boutons (fond, padding) qui écrasait
+     l'icône dans un rectangle blanc. */
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+  box-sizing: border-box;
+
+  /* Zone de toucher plus large que le bouton (44px). */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+  }
 
   &.is-visible {
     opacity: 1;
@@ -34,9 +49,10 @@
     }
   }
 
+  /* Taille fixe : sans le padding natif du bouton, 100 % remplissait tout. */
   & svg {
-    width: 100%;
-    height: 100%;
+    width: 14px;
+    height: 14px;
     display: block;
   }
 
@@ -50,6 +66,36 @@
     & .icon-pause {
       display: block;
     }
+  }
+}
+
+/* Scène header + étapes (créée par sections/explain-steps.js). Desktop : les
+   deux sections partagent la même cellule et restent collées en haut de l'écran
+   pendant toute la hauteur de la scène. */
+.home-scene:not(.is-flow) {
+  flex: none;
+  width: 100%;
+  display: grid;
+  grid-template: 100% / 100%;
+  height: calc(var(--home-scene-screens, 1) * 100svh);
+  isolation: isolate;
+
+  > .home-scene-bg {
+    display: none;
+  }
+
+  > .home-header,
+  > .explain {
+    grid-area: 1 / 1;
+    align-self: start;
+    position: sticky;
+    top: 0;
+  }
+
+  /* explain recouvre le header : seule l'étape active reçoit les clics. */
+  > .explain {
+    height: 100svh;
+    pointer-events: none;
   }
 }
 
@@ -70,94 +116,134 @@
   .explain-step-banner video {
     border-radius: none;
   }
-
-  .video-play-pause-wrapper {
-    display: block;
-  }
 }
-/* Mobile/tablette épinglé (sections/explain-steps.js, retours 059-061) :
-   titre fixe en haut, écran centré dessous qui change à chaque geste, texte
-   de l'étape en bas. Les étapes sont posées en absolu par le JS ; elles
-   commencent sous le titre (--explain-step-top, calculé en JS). */
-@media screen and (max-width: 991px) {
-  .explain.is-pinned-mobile {
-    height: 100svh;
+/* Tablette/mobile (comme cash.app) : la page défile normalement. Fond collé
+   derrière les deux sections, beige puis dégradé (.is-on-steps) ; chaque étape
+   montre son écran centré, puis son texte aligné à gauche. */
+.home-scene.is-flow {
+  --flow-screen-h: clamp(320px, 50svh, 560px);
+  --flow-screen-w: calc(var(--flow-screen-h) * 1296 / 2805);
 
-    .explain--content {
-      position: relative;
-      height: 100%;
-      overflow: hidden;
+  flex: none;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+  background-color: var(--_colors---text--background-thirdly);
+
+  > .home-scene-bg {
+    position: sticky;
+    top: 0;
+    height: 100lvh;
+    margin-bottom: -100lvh;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: var(--_spacing---space-2);
+      border-radius: var(--_border-radius---radius-lg);
+      background: var(--_colors---text--background-primary);
     }
 
-    .explain-step {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      gap: var(--_spacing---space-5);
-      padding: var(--explain-step-top, 0px) var(--_spacing---space-page) var(--_spacing---space-5);
-      box-sizing: border-box;
-    }
-
-    .explain-step--center {
-      position: relative;
-      order: -1;
-      flex: 1 1 0;
-      min-height: 0;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-    }
-
-    .explain-step-banner {
-      height: 100%;
-      width: auto;
-      max-width: 100%;
-    }
-
-    .explain-step-banner--img,
-    .explain-step-banner video {
-      display: block;
-      height: 100%;
-      width: auto;
-      max-width: 100%;
-      object-fit: contain;
-    }
-
-    .explain-step--text {
-      flex: none;
+    &::after {
+      background: linear-gradient(
+        90deg,
+        var(--_tokens---beige--150),
+        var(--_colors---text--background-accent)
+      );
+      opacity: 0;
+      transition: opacity 0.6s ease;
     }
   }
-}
 
-/* Transition header -> explain en mobile épinglé (comme en desktop) : le
-   dégradé est porté par le header, sous sa forme beige qui se resserre
-   jusqu'au premier écran ; explain est transparent par-dessus. Au repos, le
-   rendu ne change pas (la forme recouvre le dégradé du header). */
-@media screen and (max-width: 991px) {
-  /* Le header reste épinglé derrière explain : il doit couvrir tout l'écran
-     (sur tablette, son contenu est moins haut que l'écran). */
-  .home-header.is-pinned-mobile {
-    min-height: 100svh;
+  &.is-on-steps > .home-scene-bg::after {
+    opacity: 1;
   }
 
-  .home-header.is-pinned-mobile .home-header--content {
-    background-image: linear-gradient(
-      90deg,
-      var(--_tokens---beige--150),
-      var(--_colors---text--background-accent)
-    );
-  }
-
-  .explain.is-pinned-mobile,
-  .explain.is-pinned-mobile .explain--content {
+  > .home-header,
+  > .explain {
+    position: relative;
+    height: auto;
     background: none;
   }
+
+  .home-header--content,
+  .explain--content {
+    height: auto;
+    background: none;
+    overflow: visible;
+  }
+
+  .home-header-bg-shape {
+    display: none !important; /* sa position est écrite en ligne sur desktop */
+  }
+
+  .explain--content {
+    align-items: stretch;
+    gap: clamp(6rem, 4.944rem + 4.507vw, 9rem);
+    padding-block: var(--_spacing---space-9);
+
+    > .heading-4.mobile {
+      justify-content: center;
+      text-align: center;
+      margin-bottom: calc(-1 * var(--_spacing---space-6));
+    }
+  }
+
+  .explain-step {
+    height: auto;
+    display: flex;
+    flex-flow: column;
+    align-items: stretch;
+    gap: clamp(2.5rem, 1.972rem + 2.254vw, 4rem);
+    padding: 0;
+  }
+
+  .explain-step--center {
+    order: -1;
+    position: static;
+    height: auto;
+    display: flex;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .explain-step-banner {
+    flex: none;
+    width: var(--flow-screen-w);
+    height: var(--flow-screen-h);
+    border-radius: calc(var(--flow-screen-w) * 56 / 572);
+  }
+
+  .explain-step-banner--img,
+  .explain-step-banner video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: cover;
+  }
+
+  .explain-step--text {
+    flex: none;
+    order: 0;
+    width: 100%;
+    max-width: none;
+    justify-content: flex-start;
+  }
+
+  .explain-step-content {
+    max-width: 34rem;
+
+    /* Lisible jusque sur la partie orange du dégradé. */
+    .text-md {
+      color: var(--_colors---text--text-primary);
+    }
+  }
 }
 
-/* Gel du scroll natif pendant une transition (écrans tactiles). */
-html.is-scroll-frozen,
-html.is-scroll-frozen body {
-  overflow: hidden;
-  overscroll-behavior: none;
-  touch-action: none;
+@media (prefers-reduced-motion: reduce) {
+  .home-scene-bg::after {
+    transition: none !important;
+  }
 }

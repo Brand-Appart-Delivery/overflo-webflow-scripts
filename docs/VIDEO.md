@@ -24,13 +24,17 @@ Respecte `prefers-reduced-motion` : si activé, aucune vidéo n'est créée, l'i
 | `data-video-id` | Identifiant pour piloter la vidéo depuis un autre module ou un bouton | texte libre | auto-généré (`video-1`, `video-2`…) |
 | `data-video-trigger` | Mode de déclenchement | `visible` / `manual` | `visible` |
 | `data-video-autoplay` | Lecture automatique (mode `visible` uniquement) | `true` / `false` | `true` |
-| `data-video-loop` (alias `data-video-infinite`) | Boucle sur toute la vidéo | `true` / `false` | `true` |
+| `data-video-loop` (alias `data-video-infinite`) | `true` : boucle sans pause. `false` : joue d'un trait, reste 2 s sur la dernière image, puis repart du début | `true` / `false` | `true` |
+| `data-video-loop-delay` | Pause avant de repartir, en ms (`0` = ne repart pas) | nombre (ms) | `2000` si `data-video-loop="false"` |
+| `data-video-once` | Joue une seule fois et reste sur la dernière image | `true` | — |
 | `data-video-lazy` | Coupe la lecture hors viewport (mode `visible`) | `true` / `false` | `true` |
-| `data-video-threshold` | Part de la vidéo qui doit être visible pour lancer la lecture (mode `visible`). Une vidéo n'est jamais lancée hors écran, même en autoplay. | nombre de `0` à `1` | `0.4` si `data-video-loop="false"`, sinon `0` |
+| `data-video-threshold` | Part de la vidéo qui doit être visible pour lancer la lecture (mode `visible`). Une vidéo n'est jamais lancée hors écran, même en autoplay. | nombre de `0` à `1` | `0.2` si `data-video-loop="false"`, sinon `0` |
 | `data-video-delay` | Délai en ms avant lecture, après un `trigger()` | nombre (ms) | `0` |
 | `data-video-loop-start` | Temps (secondes) où repart la boucle après l'intro | nombre (s) | — |
 | `data-video-loop-end` | Temps (secondes) où la boucle revient à `loop-start` | nombre (s) | — |
 | `data-video-replay` | Rejoue l'intro depuis 0 à chaque nouveau `trigger()` | `true` / `false` | `true` |
+
+Une vidéo ne se charge qu'à l'approche de sa section, et se met en pause hors écran.
 
 Si `data-video-loop-start`/`data-video-loop-end` ne sont pas définis, le comportement de bouclage reste simple (`video.loop` natif, piloté par `data-video-loop`).
 

@@ -1,10 +1,11 @@
 // src/sections/zoom-reveal.js
 //
 // Section ".zoom" : l'écran principal reste centré pendant que les cartes
-// "outils" en sortent. Desktop : épinglée et pilotée par le scroll, avec un
-// tilt à la souris. Tablette/mobile : une entrée jouée une fois. Les vidéos
-// (data-video-trigger="manual") démarrent au reveal et se réinitialisent
-// quand on remonte au-dessus de la section.
+// "outils" en sortent. Desktop : les cartes sortent au fil du scroll pendant
+// que la section monte à l'écran (jamais épinglée), avec un tilt à la souris. Tablette/mobile : les cartes se
+// posent directement sur l'écran, l'une après l'autre, dans une entrée jouée une
+// fois. Les vidéos (data-video-trigger="manual") démarrent au reveal et se
+// réinitialisent quand on remonte au-dessus de la section.
 
 import { prefersReducedMotion, onMotionPreferenceChange } from "../utils/motion.js";
 import { hasScrollTrigger, BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
@@ -20,16 +21,34 @@ const MOUSE_EASE = 0.08;
 // (retours client 009 / 065).
 const TOOL_SPAN = 0.42; // part de la progression occupée par chaque carte
 const TOOL_VIDEO_AT = 0.98; // la vidéo d'une carte démarre quand elle est posée
-const DESKTOP_PIN_VH = 2.4; // longueur du pin, en hauteurs d'écran
+// Desktop : début et fin de la sortie des cartes, selon la place du haut de la
+// section dans l'écran. À la fin, la scène entière est visible et centrée.
+const DESKTOP_START = "top 60%";
+const DESKTOP_END = "top -15%";
 
-// Mobile / tablette : la scène Webflow est réduite à la largeur de l'écran
-// (téléphone ~95 px). On l'agrandit, on ajoute la hauteur gagnée sous la
-// scène (le scale ne change pas la mise en page) et on rapproche les cartes
-// pour qu'elles restent à l'écran.
-const MOBILE_STAGE_SCALE = 1.8;
-const MOBILE_SPREAD_X = 0.62; // cartes rapprochées horizontalement…
-const MOBILE_SPREAD_Y = 1.2; // …et étalées verticalement, pour moins se chevaucher
-const MOBILE_EDGE_MARGIN = 8; // px visibles gardés entre une carte et le bord
+// Tablette/mobile : les cartes chevauchent le téléphone. Au lieu de sortir de
+// derrière lui (elles sembleraient traverser l'écran), elles apparaissent devant,
+// tout près de leur place. L'entrée a sa propre durée : arrêter de scroller ne
+// laisse pas de carte à moitié transparente.
+const MOBILE_ENTER_START = "top 65%";
+const MOBILE_ENTER_DURATION = 1.8;
+const MOBILE_ENTER_FROM = 0.8; // part du trajet déjà faite quand la carte apparaît
+const MOBILE_ENTER_SCALE = 0.85;
+
+// Tablette : même composition que sur desktop (cartes autour du téléphone), juste
+// agrandie pour occuper la largeur.
+const TABLET_STAGE_SCALE = 1.35;
+
+// Mobile : la scène est agrandie davantage (Webflow l'agrandit déjà de 1,3) et
+// les cartes sont rapprochées pour rester dans l'écran, de part et d'autre du
+// téléphone.
+const MOBILE_STAGE_SCALE = 1.46;
+const MOBILE_SPREAD_X = 0.85;
+const MOBILE_EDGE_MARGIN = 16; // px gardés entre une carte et le bord de l'écran (8px du bloc)
+
+// Tablette et mobile : part du téléphone visible, le reste est coupé par le bas
+// de la section, comme sur desktop en 1440×900.
+const PHONE_VISIBLE = 0.9;
 
 // La scène (écran + cartes) est dessinée en pixels pour un écran 1440×900.
 // Sur un écran plus grand, elle est agrandie d'autant pour garder la même
@@ -75,12 +94,19 @@ export function initZoomReveal(root = document) {
   const tools = Array.from(section.querySelectorAll(".zoom-content--tools"));
   if (!content || !main || !tools.length) return;
 
+  const mobileEase = gsap.parseEase("power2.out");
   const mainDepth = parseFloat(main.dataset.zoomOffset) || 0;
+  // Positions en part de la largeur de la scène (Webflow les donne en cqw) : elles
+  // restent justes quand la fenêtre change de taille.
+  const stageWidth = content.offsetWidth || 1;
   const toolData = tools.map((tool) => {
     const translate = readTranslate(tool);
     const w = tool.offsetWidth;
     const h = tool.offsetHeight;
-    const offset = { x: translate.x + w / 2, y: translate.y + h / 2 };
+    const offset = {
+      x: (translate.x + w / 2) / stageWidth,
+      y: (translate.y + h / 2) / stageWidth,
+    };
     return {
       offset,
       depth: parseFloat(tool.dataset.zoomOffset) || 1,
@@ -107,6 +133,12 @@ export function initZoomReveal(root = document) {
       toolData[index].rank = rank;
     });
 
+  function getToolOffset(index) {
+    const { offset } = toolData[index];
+    const width = content.offsetWidth;
+    return { x: offset.x * width, y: offset.y * width };
+  }
+
   function toolLocalProgress(index, progress) {
     const count = tools.length;
     const start = count > 1 ? (toolData[index].rank * (1 - TOOL_SPAN)) / (count - 1) : 0;
@@ -125,14 +157,15 @@ export function initZoomReveal(root = document) {
     transformPerspective: 1000,
   });
 
-  const mobileMq = maxWidthQuery(BREAKPOINTS.tablet);
+  const mobileMq = maxWidthQuery(BREAKPOINTS.tablet); // tablette comprise
+  const phoneMq = maxWidthQuery(BREAKPOINTS.mobile);
 
   let st = null;
   let mainVideoTrigger = null;
   let toolsResetTrigger = null;
   let rafId = null;
   let mouseController = null;
-  let mobileVideoObserver = null;
+  let mobileProgress = 0;
   let mobileHalfWidth = Infinity; // mis à jour par applyStageScale() en mobile
   let toolsTriggerTimeouts = [];
 
@@ -149,13 +182,6 @@ export function initZoomReveal(root = document) {
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
-    }
-  }
-
-  function stopMobileVideoSync() {
-    if (mobileVideoObserver) {
-      mobileVideoObserver.disconnect();
-      mobileVideoObserver = null;
     }
   }
 
@@ -193,20 +219,24 @@ export function initZoomReveal(root = document) {
 
     const isMobile = mobileMq.matches;
     tools.forEach((tool, index) => {
-      const { offset, depth } = toolData[index];
+      const { depth } = toolData[index];
+      const offset = getToolOffset(index);
       let targetX = offset.x;
       let targetY = offset.y;
       if (isMobile) {
         // Position finale resserrée en largeur et gardée dans l'écran.
         const maxX = Math.max(0, mobileHalfWidth - tool.offsetWidth / 2);
-        targetX = Math.max(-maxX, Math.min(maxX, offset.x * MOBILE_SPREAD_X));
-        targetY = offset.y * MOBILE_SPREAD_Y;
+        const isPhone = phoneMq.matches;
+        targetX = Math.max(-maxX, Math.min(maxX, offset.x * (isPhone ? MOBILE_SPREAD_X : 1)));
       }
 
       // Progression propre à la carte : elle sort du centre en ligne droite.
-      const local = toolLocalProgress(index, progress);
-      const x = targetX * local + mouseX * PARALLAX_STRENGTH * depth;
-      const y = targetY * local + mouseY * PARALLAX_STRENGTH * depth;
+      const linear = toolLocalProgress(index, progress);
+      const local = isMobile ? mobileEase(linear) : linear;
+      const travel = isMobile ? MOBILE_ENTER_FROM + (1 - MOBILE_ENTER_FROM) * local : local;
+      const scaleFrom = isMobile ? MOBILE_ENTER_SCALE : 0.4;
+      const x = targetX * travel + mouseX * PARALLAX_STRENGTH * depth;
+      const y = targetY * travel + mouseY * PARALLAX_STRENGTH * depth;
 
       // Le tilt d'entrée a été retiré : seul le tilt lié à la souris subsiste.
       const mouseRotateY = mouseX * TILT_STRENGTH * depth * local;
@@ -217,11 +247,9 @@ export function initZoomReveal(root = document) {
         y,
         rotateX: mouseRotateX,
         rotateY: mouseRotateY,
-        scale: 0.4 + 0.6 * local,
+        scale: scaleFrom + (1 - scaleFrom) * local,
         opacity: local,
-        // En mobile les cartes chevauchent le téléphone : une fois sorties,
-        // elles passent devant lui.
-        zIndex: isMobile && local > 0.6 ? 6 : 1,
+        zIndex: isMobile ? 6 : 1, // le téléphone est à 5
       });
     });
   }
@@ -244,7 +272,7 @@ export function initZoomReveal(root = document) {
     content.style.perspective = "none";
     gsap.set(main, { rotateX: 0, rotateY: 0 });
     tools.forEach((tool, index) => {
-      const { offset } = toolData[index];
+      const offset = getToolOffset(index);
       gsap.set(tool, {
         x: offset.x,
         y: offset.y,
@@ -277,13 +305,8 @@ export function initZoomReveal(root = document) {
     const trigger = ScrollTrigger.create({
       id: "zoom-reveal",
       trigger: section,
-      start: "top top+=1",
-      end: () => "+=" + window.innerHeight * DESKTOP_PIN_VH,
-      pin: true,
-      pinType: "transform",
-      pinSpacing: true,
-      scrub: 0.6,
-      anticipatePin: 1,
+      start: DESKTOP_START,
+      end: DESKTOP_END,
       invalidateOnRefresh: true,
       onUpdate: (self) => {
         progress = self.progress;
@@ -308,9 +331,13 @@ export function initZoomReveal(root = document) {
         stopMouseLoop();
         return;
       }
-      curMouseX += (mouseX - curMouseX) * MOUSE_EASE;
-      curMouseY += (mouseY - curMouseY) * MOUSE_EASE;
-      tick();
+      // Rien à redessiner quand la souris est immobile (ou absente : tablette) ;
+      // le scroll, lui, redessine dans onUpdate.
+      if (Math.abs(mouseX - curMouseX) > 0.0005 || Math.abs(mouseY - curMouseY) > 0.0005) {
+        curMouseX += (mouseX - curMouseX) * MOUSE_EASE;
+        curMouseY += (mouseY - curMouseY) * MOUSE_EASE;
+        tick();
+      }
       rafId = requestAnimationFrame(raf);
     }
     rafId = requestAnimationFrame(raf);
@@ -357,59 +384,52 @@ export function initZoomReveal(root = document) {
     });
   }
 
-  // Mobile / tablette : pas de pin, la même entrée carte par carte suit le
-  // scroll pendant que la section traverse l'écran.
+  // Mobile / tablette : l'entrée se joue quand la scène arrive à l'écran, et se
+  // remet à zéro quand on remonte au-dessus de la section.
   function createMobileEnterAnimation() {
     content.style.perspective = "1400px";
-    updateToolsProgress(0);
+    const state = { progress: 0 };
+    let tween = null;
+
+    function draw() {
+      mobileProgress = state.progress;
+      updateToolsProgress(mobileProgress);
+      syncToolVideos(mobileProgress);
+    }
+
+    function rewind() {
+      tween?.kill();
+      state.progress = 0;
+      draw();
+    }
+    rewind();
+
+    toolsResetTrigger = ScrollTrigger.create({
+      id: "zoom-reveal-mobile-reset",
+      trigger: section,
+      start: "top bottom",
+      onLeaveBack: () => {
+        rewind();
+        resetRevealVideos();
+      },
+    });
 
     return ScrollTrigger.create({
       id: "zoom-reveal-mobile-enter",
       trigger: content,
-      start: "top 85%",
-      end: "center 40%",
-      scrub: 0.5,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => updateToolsProgress(self.progress),
-    });
-  }
-
-  function setupMobileVideoSync() {
-    const controllerByEl = new Map();
-    section.querySelectorAll('[data-video-trigger="manual"]').forEach((el) => {
-      const controller = getControllerForElement(el);
-      if (controller) controllerByEl.set(el, controller);
-    });
-    if (!controllerByEl.size) return null;
-
-    let lastScrollY = window.scrollY;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const currentScrollY = window.scrollY;
-        const scrollingDown = currentScrollY >= lastScrollY;
-        lastScrollY = currentScrollY;
-
-        entries.forEach((entry) => {
-          const controller = controllerByEl.get(entry.target);
-          if (!controller) return;
-
-          if (entry.isIntersecting) {
-            if (scrollingDown) {
-              controller.trigger();
-            }
-          } else {
-            if (!scrollingDown) {
-              controller.reset();
-            }
-          }
+      start: MOBILE_ENTER_START,
+      onEnter: () => {
+        getMainVideoController(main)?.trigger();
+        if (state.progress > 0) return; // déjà jouée ou en cours
+        tween = gsap.to(state, {
+          progress: 1,
+          duration: MOBILE_ENTER_DURATION,
+          ease: "none",
+          onUpdate: draw,
         });
       },
-      { threshold: 0.3 }
-    );
-
-    controllerByEl.forEach((_, el) => observer.observe(el));
-    return observer;
+      onKill: () => tween?.kill(),
+    });
   }
 
   function setup() {
@@ -426,14 +446,12 @@ export function initZoomReveal(root = document) {
       toolsResetTrigger = null;
     }
     stopMouseLoop();
-    stopMobileVideoSync();
     resetRevealVideos();
 
     if (prefersReducedMotion()) {
       applyStaticState();
     } else if (mobileMq.matches) {
       st = createMobileEnterAnimation();
-      mobileVideoObserver = setupMobileVideoSync();
     } else {
       st = createScrollAndMouseAnimation();
       mainVideoTrigger = setupMainVideoTrigger();
@@ -450,16 +468,20 @@ export function initZoomReveal(root = document) {
     content.style.transformOrigin = "";
     if (mobileMq.matches) {
       content.style.transformOrigin = "50% 0%";
-      content.style.scale = String(MOBILE_STAGE_SCALE);
+      const isPhone = phoneMq.matches;
+      content.style.scale = String(isPhone ? MOBILE_STAGE_SCALE : TABLET_STAGE_SCALE);
       const rect = content.getBoundingClientRect();
       const layoutWidth = content.offsetWidth || 1;
       const visualScale = rect.width / layoutWidth; // scale Webflow × le nôtre
       // Demi-largeur d'écran disponible, en coordonnées de la scène.
       mobileHalfWidth = (window.innerWidth / 2 - MOBILE_EDGE_MARGIN) / (visualScale || 1);
-      // Le scale ne change pas la mise en page : on réserve la hauteur affichée.
+      // Le scale ne change pas la mise en page : on réserve la hauteur affichée,
+      // en coupant le bas du téléphone.
       if (rect.height > 50) {
-        const extra = rect.height - content.offsetHeight + 56;
-        content.style.marginBottom = `${Math.max(0, Math.round(extra))}px`;
+        const phoneTop = main.offsetTop * visualScale;
+        const phoneHeight = main.offsetHeight * visualScale;
+        const margin = phoneTop + phoneHeight * PHONE_VISIBLE - content.offsetHeight;
+        content.style.marginBottom = `${Math.round(margin)}px`;
       }
       return;
     }
@@ -478,6 +500,13 @@ export function initZoomReveal(root = document) {
     content.style.scale = String(Math.round(scale * 1000) / 1000);
   }
 
+  // Remet la scène et les cartes à la taille de la fenêtre.
+  function updateStage() {
+    applyStageScale();
+    if (prefersReducedMotion()) applyStaticState();
+    else if (st) updateToolsProgress(mobileMq.matches ? mobileProgress : st.progress);
+  }
+
   applyStageScale();
   setup();
   onMotionPreferenceChange(setup, section);
@@ -489,16 +518,16 @@ export function initZoomReveal(root = document) {
   let stageResizeTimer;
   onWindowEvent("resize", section, () => {
     clearTimeout(stageResizeTimer);
-    stageResizeTimer = setTimeout(applyStageScale, 150);
+    stageResizeTimer = setTimeout(updateStage, 150);
   });
-  onWindowEvent("load", section, applyStageScale);
+  onWindowEvent("load", section, updateStage);
   // Après chaque refresh, la mise en page est stable (images chargées, pins posés).
   function onStageRefresh() {
     if (!section.isConnected) {
       ScrollTrigger.removeEventListener("refresh", onStageRefresh);
       return;
     }
-    applyStageScale();
+    updateStage();
   }
   ScrollTrigger.addEventListener("refresh", onStageRefresh);
 

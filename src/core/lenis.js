@@ -23,7 +23,21 @@ export function initLenis() {
 
   // Scroll natif sur mobile.
   if (maxWidthQuery(BREAKPOINTS.mobile).matches) {
-    if (withScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+    if (withScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
+      // "resize" est retiré des autoRefreshEvents (barre d'adresse iOS) : sans
+      // Lenis ni son ResizeObserver, une rotation de l'écran laissait les
+      // sections épinglées mesurées sur l'ancienne largeur (chevauchements,
+      // zones vides). On recalcule quand la largeur change.
+      let lastWidth = window.innerWidth;
+      let timer;
+      window.addEventListener("resize", () => {
+        if (window.innerWidth === lastWidth) return;
+        lastWidth = window.innerWidth;
+        clearTimeout(timer);
+        timer = setTimeout(() => ScrollTrigger.refresh(), 200);
+      });
+    }
     return;
   }
 

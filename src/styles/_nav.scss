@@ -1,4 +1,6 @@
-.navbar-left.nav-light-logo {
+/* Menu mobile ouvert (.is-open) : le panneau a son propre fond, les textes
+   restent foncés quoi qu'il y ait derrière. */
+.navbar:not(.is-open) .navbar-left.nav-light-logo {
   .navbar-logo {
     color: #ffffff;
   }
@@ -14,16 +16,6 @@
   }
 }
 
-.navbar-content--mobile.nav-light-mobile-menu {
-  .menu-item a {
-    color: #ffffff;
-  }
-
-  .button {
-    color: #ffffff;
-  }
-}
-
 .navbar-content--mobile {
   display: none;
 
@@ -33,12 +25,37 @@
   }
 }
 
+/* Au-dessus du mobile, le panneau n'existe pas (nav.js pose un display inline). */
+@media screen and (min-width: 768px) {
+  .navbar-content--mobile {
+    display: none !important;
+  }
+}
+
 .navbar-close {
   display: none;
 }
 
+.navbar-content {
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
 .navbar.is-open {
+  .navbar-content {
+    background-color: var(--_colors---text--background-secondary);
+    box-shadow: 0 16px 48px rgba(62, 36, 23, 0.16);
+  }
+
+  /* Téléphone à l'horizontale : le menu défile s'il est plus haut que l'écran. */
+  .navbar-content--mobile {
+    max-height: calc(100svh - 88px);
+    overflow-y: auto !important; /* nav.js pose overflow: hidden en ligne */
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
   .navbar-content--mobile > * {
+    flex: none;
     opacity: 1;
     transition: opacity 0.3s ease 0.35s;
   }
@@ -52,19 +69,21 @@
   position: absolute;
   left: 0;
   width: 100%;
-  height: 1.5px;
+  /* Même trait que les icônes. Positions en pixels entiers : sinon l'écran
+     arrondit chaque barre différemment et leur épaisseur varie. */
+  height: var(--icon-stroke);
   background: var(--_colors---text--text-primary);
   border-radius: 1px;
   transition: top 0.3s ease, transform 0.3s ease, opacity 0.3s ease, background 0.3s ease;
 
-  &:nth-child(1) { top: 2.5px; }
-  &:nth-child(2) { top: 10px; }
-  &:nth-child(3) { top: 17.5px; }
+  &:nth-child(1) { top: 2px; }
+  &:nth-child(2) { top: 9px; }
+  &:nth-child(3) { top: 16px; }
 }
 
 .navbar.is-open .navbar-toggle {
   .navbar-toggle-bar:nth-child(1) {
-    top: 10px;
+    top: 9px;
     transform: rotate(45deg);
   }
 
@@ -73,13 +92,28 @@
   }
 
   .navbar-toggle-bar:nth-child(3) {
-    top: 10px;
+    top: 9px;
     transform: rotate(-45deg);
   }
 }
 
 .navbar .menu-item .w--current {
   color: var(--_colors---text--text-accent) !important;
+}
+
+/* Menu mobile : page actuelle, ou rubrique de la page (components/nav.js). */
+.navbar-content--mobile .menu-link.is-active {
+  align-items: center;
+  justify-content: space-between;
+  color: var(--_colors---text--text-accent);
+
+  &::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
 }
 
 /* Menu desktop : le lien de la page actuelle n'est ni cliquable ni survolable
@@ -91,8 +125,9 @@
 
 /* Nav en version claire (au-dessus d'un fond sombre ou orange) : le lien de
    la page active passe en blanc comme les autres, sinon l'orange disparaît
-   sur un fond orange. */
-.navbar .menu.nav-light-menu .menu-item .w--current,
-.navbar .navbar-content--mobile.nav-light-mobile-menu .menu-item .w--current {
+   sur un fond orange. nav-current-white : fond orange ou visuel foncé sous le
+   lien lui-même (voir components/nav-theme.js). */
+.navbar .nav-current-white .menu-item .w--current,
+.navbar .menu.nav-light-menu .menu-item .w--current {
   color: #ffffff !important;
 }

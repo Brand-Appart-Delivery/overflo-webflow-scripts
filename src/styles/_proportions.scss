@@ -1,0 +1,53 @@
+/* Proportions entre mobile et tablette : sur une seule colonne, les cartes et
+   les images prenaient toute la largeur et devenaient bien plus grandes que sur
+   desktop. Elles gardent ici une taille proche de celle du desktop. */
+
+/* Home « Partners » : carte plafonnée à sa taille desktop. */
+.logo-card {
+  max-width: 324px;
+}
+
+/* Grand mobile / petite tablette (480 à 767px). */
+@media screen and (min-width: 480px) and (max-width: 767px) {
+  /* Product « Built around… » et Partners : visuel et texte côte à côte. */
+  .trio-item,
+  .reinsurance-grid {
+    .reinsurance-card {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: center;
+      height: auto;
+
+      > .reinsurance-card--banner {
+        order: -1;
+        width: 100%;
+        height: 100%;
+        max-height: 300px;
+      }
+
+      > .reinsurance-card-content {
+        justify-content: center;
+      }
+    }
+  }
+
+  /* Portraits de l'équipe : l'un sous l'autre, en format paysage. */
+  .story-card {
+    aspect-ratio: 4 / 3;
+  }
+
+  .story-card--banner {
+    object-position: 50% 20%;
+  }
+
+  .story-card-content {
+    max-width: 320px;
+  }
+}
+
+/* Dès que deux cartes tiennent côte à côte. */
+@media screen and (min-width: 560px) and (max-width: 767px) {
+  .blog-list-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -7,6 +7,15 @@
   position: relative;
 }
 
+/* Tablette/mobile : le bloc ne prend plus tout l'écran. */
+@media screen and (max-width: 991px) {
+  .large-quote--content {
+    height: auto;
+    min-height: clamp(400px, 60svh, 560px);
+    padding-block: var(--_spacing---space-8);
+  }
+}
+
 /* Mobile : citation plus petite pour tenir sur 3 lignes pleines au lieu de
    5 lignes inégales (retour client 067). Le découpage en lignes du script
    se recalcule d'après cette taille. */

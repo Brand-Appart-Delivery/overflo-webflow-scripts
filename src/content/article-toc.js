@@ -1,6 +1,7 @@
 // src/content/article-toc.js
-// Sommaire d'article (liste + <select> mobile) construit à partir des titres
-// de plus haut niveau, avec la section en cours surlignée au scroll.
+// Sommaire (liste + <select> mobile) construit à partir de titres, avec la
+// section en cours surlignée au scroll. Utilisé par les articles (titres de
+// plus haut niveau, ci-dessous) et les pages légales (content/legal-toc.js).
 
 import { slugify } from "../utils/text.js";
 import { HEADER_SCROLL_OFFSET } from "../utils/scroll.js";
@@ -19,6 +20,12 @@ export function initArticleToc(root = document) {
 
   const topLevel = Math.min(...allHeadings.map((h) => parseInt(h.tagName[1], 10)));
   const headings = allHeadings.filter((h) => parseInt(h.tagName[1], 10) === topLevel);
+
+  buildToc({ list: tocList, select: tocSelect, headings });
+}
+
+// onActive(link) : appelé quand la section en cours change.
+export function buildToc({ list: tocList, select: tocSelect, headings, onActive }) {
   if (!headings.length) return;
 
   const template = tocList.querySelector(".article-toc-item");
@@ -45,6 +52,7 @@ export function initArticleToc(root = document) {
     const text = heading.textContent.trim();
     const textEl = link.querySelector(".article-toc-item--text") || link;
     textEl.textContent = text;
+    link.title = text; // titre complet au survol, si l'entrée est coupée
 
     tocList.appendChild(link);
 
@@ -57,7 +65,11 @@ export function initArticleToc(root = document) {
     return { heading, link, option };
   });
 
+  let currentEntry = null;
+
   function setActive(activeEntry) {
+    if (activeEntry === currentEntry) return;
+    currentEntry = activeEntry;
     entries.forEach(({ link, option }) => {
       const isActive = link === activeEntry?.link;
       link.classList.toggle("is-active", isActive);
@@ -68,6 +80,7 @@ export function initArticleToc(root = document) {
       }
       if (option) option.selected = option === activeEntry?.option;
     });
+    if (activeEntry) onActive?.(activeEntry.link);
   }
 
   function scrollToHeading(heading) {
@@ -81,6 +94,8 @@ export function initArticleToc(root = document) {
   entries.forEach(({ heading, link }) => {
     link.addEventListener("click", (e) => {
       e.preventDefault();
+      // Webflow lance sinon son propre défilement vers l'ancre, en même temps.
+      e.stopPropagation();
       if (link.classList.contains("is-active")) return;
       scrollToHeading(heading);
     });

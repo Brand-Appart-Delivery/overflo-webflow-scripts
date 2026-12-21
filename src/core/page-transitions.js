@@ -3,7 +3,6 @@
 
 import { PAGE_MODULES, PINNED_SECTIONS } from "./modules.js";
 import { restartWebflowInteractions } from "./webflow.js";
-import { resetScrollLock } from "../utils/scroll-lock.js";
 import { hasScrollTrigger } from "../utils/env.js";
 import { HEADER_SCROLL_OFFSET, refreshScroll } from "../utils/scroll.js";
 
@@ -36,7 +35,6 @@ function syncScrollbarVisibility(root) {
 }
 
 function initPage(root) {
-  resetScrollLock();
   window.lenis?.start();
 
   syncScrollbarVisibility(root);
@@ -55,11 +53,10 @@ function initPage(root) {
   }
 }
 
-// Remet la nouvelle page tout en haut. Une section épinglée (home-header,
-// explain-steps) a pu mettre Lenis en pause juste avant le clic : Lenis ignore
-// alors un scrollTo, d'où le start() avant et `force`.
+// Remet la nouvelle page tout en haut. Lenis a pu être mis en pause juste avant
+// le clic (menu mobile, modale) : il ignore alors un scrollTo, d'où le start()
+// avant et `force`.
 function scrollToTopForNewPage() {
-  resetScrollLock();
   window.lenis?.start();
   window.lenis?.scrollTo(0, { immediate: true, force: true });
   window.scrollTo(0, 0);

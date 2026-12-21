@@ -1,3 +1,24 @@
+/* Widgets vidéo : les .mov servis à Safari / iOS n'ont pas de transparence,
+   leurs coins sont blancs dans la vidéo. On les coupe avec l'arrondi dessiné
+   dans chaque widget, mesuré en % de sa largeur / hauteur. */
+.zoom-content--tools {
+  &.tool1 { border-radius: 3.4% / 3.6%; }
+  &.tool2 { border-radius: 4.1% / 12.2%; }
+  &.tool3 { border-radius: 4% / 4.7%; }
+  &.tool4 { border-radius: 3.8% / 6.1%; }
+  &.tool5 { border-radius: 4% / 7.5%; }
+}
+
+.bento-embed-1--second,
+.bento-embed-1--third,
+.bento-embed-1--fourth {
+  border-radius: 5.8% / 14.8%;
+}
+
+.bento-embed-2--third {
+  border-radius: 4.8% / 14.8%;
+}
+
 .zoom-content {
   position: relative;
 

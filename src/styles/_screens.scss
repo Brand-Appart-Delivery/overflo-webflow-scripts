@@ -1,13 +1,26 @@
 /* Écrans de téléphone (desktop) : même taille et même arrondi partout.
    Référence = l'écran du hero de la home, limité par sa colonne :
-   grille de 3 colonnes (gouttières 96px) dans un bloc plafonné à 1924px,
-   soit (100vw − 304px) / 3, max 561px. Il ne dépasse pas non plus la
+   grille de 3 colonnes (gouttières --space-9, 96px dès 1440px de large) dans
+   un bloc plafonné à 1924px, soit (100vw − 112px − 2 gouttières) / 3, max 561px. Il ne dépasse pas non plus la
    hauteur dispo (100svh − 2 × 96px de marge).
    Appliqué au hero home, à « Investing Simplified » et au hero produit. */
 /* Écran du hero : la vidéo a des coins carrés, l'arrondi vient du CSS.
-   Mobile/tablet : l'écran fait (100vw − 64px), max 424px. */
+   Mobile/tablet : l'écran fait (100vw − 64px), max 360px. */
 .home-header-banner .home-header-banner--img {
-  border-radius: calc(min(100vw - 64px, 424px) * 56 / 572);
+  border-radius: calc(min(100vw - 64px, 360px) * 56 / 572);
+}
+
+/* Place de l'écran réservée avant que l'image puis la vidéo arrivent : sinon le
+   hero se replie puis se redéploie au chargement. */
+.home-header-banner--img {
+  aspect-ratio: 1296 / 2805;
+}
+
+@media screen and (max-width: 991px) {
+  .home-header .home-header-banner {
+    height: auto;
+    overflow: visible;
+  }
 }
 
 /* Hero Product : il reprend les classes de mise en page du hero de la home,
@@ -28,16 +41,20 @@
 }
 
 /* Hero Product (même mise en page que la home) : en tablette/mobile, l'écran
-   prend la largeur du bandeau comme celui de la home (max 424px), avec le
+   prend la largeur du bandeau comme celui de la home (max 360px), avec le
    même arrondi. */
 @media screen and (max-width: 991px) {
+  .home-header-banner {
+    max-width: 360px;
+  }
+
   .home-header-banner .product-header-list {
     width: 100%;
   }
 
   .home-header-banner .product-header-list .product-header-list-item {
-    width: min(100%, 424px);
-    border-radius: calc(min(100vw - 64px, 424px) * 56 / 572);
+    width: min(100%, 360px);
+    border-radius: calc(min(100vw - 64px, 360px) * 56 / 572);
   }
 }
 
@@ -45,7 +62,7 @@
   :root {
     --screen-ratio: calc(1296 / 2805);
     --screen-w: min(
-      calc(min(100vw - 304px, 1684px) / 3),
+      calc((min(100vw - 112px, 1876px) - 2 * var(--_spacing---space-9)) / 3),
       calc((100svh - 192px) * var(--screen-ratio))
     );
     /* Même arrondi que celui dessiné dans l'image du hero (56px pour 572px). */

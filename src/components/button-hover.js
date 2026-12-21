@@ -1,6 +1,6 @@
 // src/components/button-hover.js
-// Remplissage au survol des .button / .social-button : le .button-bg-circle
-// monte. Désactivable avec data-hover="false".
+// Remplissage au survol des .button : le .button-bg-circle monte. Désactivable
+// avec data-hover="false". Les .social-button ont un simple fond beige (CSS).
 
 import { prefersReducedMotion } from "../utils/motion.js";
 
@@ -41,7 +41,7 @@ function bindButton(button, circle) {
 }
 
 export function initButtonHover(root = document) {
-  root.querySelectorAll(".button, .social-button").forEach((button) => {
+  root.querySelectorAll(".button").forEach((button) => {
     if (button.getAttribute("data-hover") === "false") return;
     const circle = button.querySelector(".button-bg-circle");
     if (circle) bindButton(button, circle);

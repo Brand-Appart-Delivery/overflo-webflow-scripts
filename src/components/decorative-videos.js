@@ -17,9 +17,41 @@ let tickerAttached = false;
 
 const mobileMq = maxWidthQuery(BREAKPOINTS.mobile);
 
+// En dessous de cette largeur, les vidéos défilent avec la page : le bouton
+// lecture/pause est posé dans la page (absolute) au lieu de suivre la vidéo à
+// l'écran (fixed), sinon il tremble pendant le scroll tactile.
+const buttonInPageMq = maxWidthQuery(BREAKPOINTS.tablet);
+
 const PRELOAD_ROOT_MARGIN = "150% 0px 150% 0px";
 
-const warmedUrls = new Set();
+// Vidéo jouée d'un trait (data-video-loop="false") : elle reste sur sa
+// dernière image puis repart du début (retour client : les animations doivent
+// tourner en continu). data-video-once="true" la joue une seule fois.
+const REPLAY_HOLD_MS = 2000;
+
+// iOS en mode économie d'énergie refuse la lecture automatique. On réessaie un
+// peu, puis on affiche la dernière image (l'écran complet, la première est
+// presque vide) et on relance au premier toucher.
+const PLAY_RETRY_MS = 400;
+const PLAY_MAX_RETRIES = 2;
+let autoplayRefused = false;
+
+function showLastFrame(video) {
+  const seek = () => {
+    if (video.paused) video.currentTime = Math.max(0, video.duration - 0.05);
+  };
+  if (video.readyState >= 1) seek();
+  else video.addEventListener("loadedmetadata", seek, { once: true });
+}
+
+function playEngagedOnFirstTouch() {
+  const unlock = () => {
+    ["touchend", "click", "keydown"].forEach((type) => document.removeEventListener(type, unlock, true));
+    autoplayRefused = false;
+    Array.from(engagedIds).forEach((id) => controllers.get(id)?.replayIfPaused());
+  };
+  ["touchend", "click", "keydown"].forEach((type) => document.addEventListener(type, unlock, true));
+}
 
 const engagedIds = new Set();
 
@@ -51,20 +83,19 @@ function readNumberAttr(el, name, fallback) {
   return Number.isNaN(num) ? fallback : num;
 }
 
+// Pause entre deux lectures, en ms (0 = pas de relance après la fin).
+function readLoopDelay(el, { nativeLoop, hasSegment }) {
+  if (el.dataset.videoLoopDelay !== undefined) return readNumberAttr(el, "videoLoopDelay", 0);
+  if (nativeLoop || hasSegment || el.dataset.videoOnce === "true") return 0;
+  return REPLAY_HOLD_MS;
+}
+
 function guessVideoType(url) {
   if (!url) return null;
   const clean = url.split("?")[0].toLowerCase();
   if (clean.endsWith(".webm")) return "video/webm";
   if (clean.endsWith(".mov") || clean.endsWith(".mp4")) return 'video/mp4; codecs="hvc1"';
   return null;
-}
-
-function warmVideoCache(url) {
-  if (!url || warmedUrls.has(url)) return;
-  warmedUrls.add(url);
-  fetch(url, { mode: "no-cors", credentials: "omit" }).catch(() => {
-    warmedUrls.delete(url);
-  });
 }
 
 function primeFirstFrame(video) {
@@ -122,6 +153,11 @@ function createController(video, config, id) {
   let loopDelayTimer = null;
   let isLooping = false;
   let pendingReadyPlay = null;
+  let userPaused = false;
+  let retryTimer = null;
+
+  // Entre deux lectures, la vidéo est arrêtée mais compte comme « en lecture ».
+  const isHolding = () => video.ended && config.loopDelay > 0 && !userPaused;
 
   function clearPendingReadyPlay() {
     if (pendingReadyPlay) {
@@ -131,6 +167,7 @@ function createController(video, config, id) {
   }
 
   function clearDelay() {
+    clearTimeout(retryTimer);
     if (delayTimer) {
       clearTimeout(delayTimer);
       delayTimer = null;
@@ -144,14 +181,30 @@ function createController(video, config, id) {
     }
   }
 
+  function play(retries = PLAY_MAX_RETRIES) {
+    clearTimeout(retryTimer);
+    video.play().catch((error) => {
+      if (error.name !== "NotAllowedError") return;
+      if (autoplayRefused || retries <= 0) {
+        if (!autoplayRefused) playEngagedOnFirstTouch();
+        autoplayRefused = true;
+        showLastFrame(video);
+        return;
+      }
+      retryTimer = setTimeout(() => {
+        if (engagedIds.has(id) && video.paused && !userPaused) play(retries - 1);
+      }, PLAY_RETRY_MS);
+    });
+  }
+
   function restartSegment() {
     video.currentTime = config.loopStart ?? 0;
-    video.play().catch(() => {});
+    play();
   }
 
   function restartFull() {
     video.currentTime = 0;
-    video.play().catch(() => {});
+    play();
   }
 
   function onTimeUpdate() {
@@ -200,6 +253,7 @@ function createController(video, config, id) {
   function doTrigger({ forceRestart = false } = {}) {
     clearDelay();
     clearLoopDelay();
+    userPaused = false;
     engagedIds.add(id);
 
     const start = () => {
@@ -207,7 +261,7 @@ function createController(video, config, id) {
         isLooping = false;
         video.currentTime = 0;
       } else if (video.ended) {
-        if (!config.replay) return;
+        if (!config.replay && !config.loopDelay) return;
         isLooping = false;
         video.currentTime = 0;
       }
@@ -216,12 +270,12 @@ function createController(video, config, id) {
         clearPendingReadyPlay();
         pendingReadyPlay = () => {
           pendingReadyPlay = null;
-          video.play().catch(() => {});
+          play();
         };
         video.addEventListener("canplay", pendingReadyPlay, { once: true });
       }
 
-      video.play().catch(() => {});
+      play();
     };
 
     if (config.delay > 0) {
@@ -240,6 +294,9 @@ function createController(video, config, id) {
     replay() {
       doTrigger({ forceRestart: true });
     },
+    replayIfPaused() {
+      if (video.paused && !userPaused) doTrigger({ forceRestart: true });
+    },
     reset() {
       clearDelay();
       clearLoopDelay();
@@ -247,7 +304,8 @@ function createController(video, config, id) {
       isLooping = false;
       engagedIds.delete(id);
       video.pause();
-      reloadAndPrime(video);
+      // Pas encore chargée (loin de l'écran) : rien à remettre à zéro.
+      if (video.preload !== "none") reloadAndPrime(video);
     },
     close() {
       clearDelay();
@@ -257,7 +315,7 @@ function createController(video, config, id) {
       video.pause();
     },
     play() {
-      video.play().catch(() => {});
+      play();
     },
     pause() {
       clearDelay();
@@ -267,14 +325,20 @@ function createController(video, config, id) {
       video.pause();
     },
     toggle() {
-      if (video.paused) {
-        video.play().catch(() => {});
+      if (this.isPlaying()) {
+        userPaused = true;
+        clearLoopDelay();
+        // Déjà arrêtée entre deux lectures : pause() n'émet pas d'événement.
+        if (video.paused) video.dispatchEvent(new Event("pause"));
+        else video.pause();
       } else {
-        video.pause();
+        userPaused = false;
+        engagedIds.add(id);
+        play();
       }
     },
     isPlaying() {
-      return !video.paused && !video.ended;
+      return (!video.paused && !video.ended) || isHolding();
     },
     suspend() {
       clearDelay();
@@ -283,12 +347,12 @@ function createController(video, config, id) {
       video.pause();
     },
     resume() {
-      if (!engagedIds.has(id)) return;
+      if (!engagedIds.has(id) || userPaused) return;
 
       // Si la vidéo est déjà arrivée à sa fin (lecture unique, sans replay
       // ni loop en cours), on ne relance rien : un simple changement
       // d'onglet ne doit pas remettre la vidéo à zéro.
-      if (video.ended && !config.replay && !isLooping) return;
+      if (video.ended && !config.replay && !config.loopDelay && !isLooping) return;
 
       isLooping = isLooping && (config.loopStart != null || config.loopEnd != null);
       doTrigger();
@@ -314,6 +378,8 @@ function isVisuallyHidden(el) {
 }
 
 function syncButtonPositions() {
+  const inPage = buttonInPageMq.matches;
+
   trackedButtons.forEach((entry) => {
     const { video, wrapper, button } = entry;
 
@@ -337,8 +403,9 @@ function syncButtonPositions() {
       button.classList.toggle("is-visible", eligible);
     }
 
-    const x = rect.right - button.offsetWidth / 2 + 32;
-    const y = rect.bottom - button.offsetHeight / 2 - 16;
+    const x = rect.right - button.offsetWidth / 2 + 32 + (inPage ? window.scrollX : 0);
+    const y = rect.bottom - button.offsetHeight / 2 - 16 + (inPage ? window.scrollY : 0);
+    wrapper.style.position = inPage ? "absolute" : "fixed";
     wrapper.style.transform = `translate(${x}px, ${y}px)`;
   });
 }
@@ -372,12 +439,15 @@ function attachPlayPauseButton(video, id, requested) {
   button.dataset.videoControl = id;
   button.dataset.videoAction = "toggle";
   button.dataset.videoAutoBound = "1";
+  // stroke="currentColor" et non var(…) : Safari (donc tout iOS/iPadOS)
+  // ignore les variables CSS dans les attributs SVG, l'icône devenait
+  // invisible. La couleur vient de `color` en CSS (styles/_explain.scss).
   button.innerHTML = `
     <span class="icon-play" aria-hidden="true">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M7 5V19L18 12L7 5Z" stroke="var(--control-icon-color, currentColor)" stroke-width="2" stroke-linejoin="round" fill="none"></path></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M7 5V19L18 12L7 5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"></path></svg>
     </span>
     <span class="icon-pause" aria-hidden="true">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M8 5V19" stroke="var(--control-icon-color, currentColor)" stroke-width="2"></path><path d="M16 5V19" stroke="var(--control-icon-color, currentColor)" stroke-width="2"></path></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M8 5V19" stroke="currentColor" stroke-width="2"></path><path d="M16 5V19" stroke="currentColor" stroke-width="2"></path></svg>
     </span>
   `;
 
@@ -391,7 +461,7 @@ function attachPlayPauseButton(video, id, requested) {
   });
 
   const syncPlayingState = () =>
-    button.classList.toggle("is-playing", !video.paused && !video.ended);
+    button.classList.toggle("is-playing", Boolean(controllers.get(id)?.isPlaying()));
   video.addEventListener("play", syncPlayingState);
   video.addEventListener("pause", syncPlayingState);
   video.addEventListener("ended", syncPlayingState);
@@ -425,7 +495,10 @@ function registerExistingVideo(video) {
     video.dataset.videoLoopStart !== undefined ? parseFloat(video.dataset.videoLoopStart) : null;
   const loopEnd =
     video.dataset.videoLoopEnd !== undefined ? parseFloat(video.dataset.videoLoopEnd) : null;
-  const loopDelay = readNumberAttr(video, "videoLoopDelay", 0);
+  const loopDelay = readLoopDelay(video, {
+    nativeLoop: video.loop,
+    hasSegment: loopStart != null || loopEnd != null,
+  });
   const replay = readBoolAttrResponsive(video, "videoReplay", "videoReplayMobile");
 
   if (loopDelay > 0) {
@@ -472,6 +545,37 @@ function attachVisibilityHandlers() {
     if (e.persisted && !document.hidden) {
       resumeAllEngaged();
     }
+  });
+}
+
+// Charge une vidéo quand on approche de sa section, pas toutes au démarrage
+// (plus de vingt sur la home : trop pour un téléphone). On observe la section :
+// une vidéo décalée ou masquée par une animation n'est pas « visible ».
+function loadWhenNear(video, load) {
+  const target = video.closest("section") || video;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      load();
+    },
+    { rootMargin: PRELOAD_ROOT_MARGIN }
+  );
+  observer.observe(target);
+}
+
+// Hors écran, une vidéo qui tourne en boucle est suspendue ; elle reprend au retour.
+function suspendOffscreen(video, controller) {
+  const id = video.dataset.controllerId;
+  let onScreen = false;
+  new IntersectionObserver((entries) => {
+    onScreen = entries[entries.length - 1].isIntersecting;
+    if (onScreen) controller.resume();
+    else controller.suspend();
+  }).observe(video);
+  // Scroll rapide : sa section peut la lancer alors qu'elle a déjà quitté l'écran.
+  video.addEventListener("play", () => {
+    if (!onScreen && engagedIds.has(id)) controller.suspend();
   });
 }
 
@@ -570,13 +674,17 @@ function swapToVideo(img, getVisibilityObserver) {
   const delay = readNumberAttr(img, "videoDelay", 0);
   const loopStart = img.dataset.videoLoopStart !== undefined ? parseFloat(img.dataset.videoLoopStart) : null;
   const loopEnd = img.dataset.videoLoopEnd !== undefined ? parseFloat(img.dataset.videoLoopEnd) : null;
-  const loopDelay = readNumberAttr(img, "videoLoopDelay", 0);
+  const loopDelay = readLoopDelay(img, {
+    nativeLoop: nativeLoopRequested,
+    hasSegment: loopStart != null || loopEnd != null,
+  });
   const replay = readBoolAttrResponsive(img, "videoReplay", "videoReplayMobile");
   const showControls = img.dataset.videoControls === "true";
   const id = img.dataset.videoId || `video-auto-${++autoIdCounter}`;
-  // Vidéo jouée une seule fois : par défaut, on attend qu'elle soit bien
-  // visible (40 %), sinon elle se termine avant qu'on arrive dessus.
-  const defaultThreshold = nativeLoopRequested ? 0 : 0.4;
+  // Vidéo jouée d'un trait : par défaut, on attend qu'une part soit visible,
+  // pour voir son début. 20 % : l'écran du hero, plus haut qu'un téléphone,
+  // n'en montre pas davantage au chargement.
+  const defaultThreshold = nativeLoopRequested ? 0 : 0.2;
   const threshold = Math.min(1, Math.max(0, readNumberAttr(img, "videoThreshold", defaultThreshold)));
   const visibilityObserver = getVisibilityObserver(threshold);
 
@@ -601,7 +709,7 @@ function swapToVideo(img, getVisibilityObserver) {
 
   attachVideoSources(video, { webmSrc, hevcSrc });
 
-  video.preload = "auto";
+  video.preload = "none";
 
   video.addEventListener("error", () => {
     controllers.delete(id);
@@ -613,7 +721,11 @@ function swapToVideo(img, getVisibilityObserver) {
 
   img.replaceWith(video);
 
-  scheduledPrime(video);
+  loadWhenNear(video, () => {
+    video.preload = "auto";
+    if (engagedIds.has(id)) return; // déjà lancée par sa section
+    scheduledPrime(video);
+  });
 
   const controller = createController(video, { delay, loopStart, loopEnd, loopDelay, replay }, id);
   controllers.set(id, controller);
@@ -623,18 +735,6 @@ function swapToVideo(img, getVisibilityObserver) {
 
   if (trigger === "visible") {
     visibilityObserver.observe(video);
-    const preloadObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          warmVideoCache(hevcSrc || webmSrc);
-          warmVideoCache(webmSrc);
-          preloadObserver.disconnect();
-        });
-      },
-      { rootMargin: PRELOAD_ROOT_MARGIN }
-    );
-    preloadObserver.observe(video);
 
     if (autoplay) {
       video.addEventListener(
@@ -648,6 +748,9 @@ function swapToVideo(img, getVisibilityObserver) {
         { once: true }
       );
     }
+  } else if (!video.closest(".explain")) {
+    // sections/explain-steps.js met déjà ses vidéos en pause hors écran.
+    suspendOffscreen(video, controller);
   }
 }
 
