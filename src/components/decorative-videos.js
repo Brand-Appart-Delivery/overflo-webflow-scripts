@@ -62,10 +62,14 @@ const engagedIds = new Set();
 const primedSrcTimestamps = new Map();
 const DUPLICATE_SRC_STAGGER = 400; // ms
 
+// Les propriétés oui/non d'un composant Webflow sont publiées « True » / « False ».
+const isOff = (value) => value?.toLowerCase() === "false";
+const isOn = (value) => value?.toLowerCase() === "true";
+
 function readBoolAttr(el, ...names) {
   for (const name of names) {
     const value = el.dataset[name];
-    if (value !== undefined) return value !== "false";
+    if (value !== undefined) return !isOff(value);
   }
   return true;
 }
@@ -73,10 +77,10 @@ function readBoolAttr(el, ...names) {
 function readBoolAttrResponsive(el, baseName, mobileName) {
   if (mobileMq.matches) {
     const mobileValue = el.dataset[mobileName];
-    if (mobileValue !== undefined) return mobileValue !== "false";
+    if (mobileValue !== undefined) return !isOff(mobileValue);
   }
   const value = el.dataset[baseName];
-  if (value !== undefined) return value !== "false";
+  if (value !== undefined) return !isOff(value);
   return true;
 }
 
@@ -90,7 +94,7 @@ function readNumberAttr(el, name, fallback) {
 // Pause entre deux lectures, en ms (0 = pas de relance après la fin).
 function readLoopDelay(el, { nativeLoop, hasSegment }) {
   if (el.dataset.videoLoopDelay) return readNumberAttr(el, "videoLoopDelay", 0);
-  if (nativeLoop || hasSegment || el.dataset.videoOnce === "true") return 0;
+  if (nativeLoop || hasSegment || isOn(el.dataset.videoOnce)) return 0;
   return REPLAY_HOLD_MS;
 }
 
@@ -515,7 +519,7 @@ function registerExistingVideo(video) {
   controllers.set(id, controller);
   videosById.set(id, video);
 
-  const showControls = video.dataset.videoControls === "true";
+  const showControls = isOn(video.dataset.videoControls);
   attachPlayPauseButton(video, id, showControls);
 }
 
@@ -613,7 +617,7 @@ export function initDecorativeVideos(root = document) {
         entries.forEach((entry) => {
           const video = entry.target;
           if (video.dataset.videoTrigger !== "visible") return;
-          if (video.dataset.videoLazy === "false") return;
+          if (isOff(video.dataset.videoLazy)) return;
 
           const controller = getControllerForElement(video);
 
@@ -705,7 +709,7 @@ function setupVideo(video, getVisibilityObserver) {
     hasSegment: loopStart != null || loopEnd != null,
   });
   const replay = readBoolAttrResponsive(video, "videoReplay", "videoReplayMobile");
-  const showControls = video.dataset.videoControls === "true";
+  const showControls = isOn(video.dataset.videoControls);
   const id = video.dataset.videoId || `video-auto-${++autoIdCounter}`;
   // Vidéo jouée d'un trait : par défaut, on attend qu'une part soit visible,
   // pour voir son début. 20 % : l'écran du hero, plus haut qu'un téléphone,

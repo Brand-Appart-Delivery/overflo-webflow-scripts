@@ -43,6 +43,8 @@ La vidéo est déjà dans le composant. Dans les propriétés de la carte, group
 | Video URL (hevc) | fichier .mov |
 | Video Loop, Video Replay, Video Delay, Video Loop Delay | mêmes options que ci-dessous |
 
+Video Loop Delay vaut 2000 par défaut ; à `0`, la vidéo ne repart pas.
+
 L'image de la carte (**Image**) sert d'affiche : elle est posée juste après la vidéo, cachée en CSS (`styles/_base.scss`), et lue par le script.
 
 ---
