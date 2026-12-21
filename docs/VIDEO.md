@@ -1,26 +1,56 @@
 # Vidéos décoratives — référence
 
-Système permettant de remplacer n'importe quelle image du site par une vidéo silencieuse (avec fond transparent supporté), sans lien avec le CMS, entièrement piloté par attributs `data-*` posés directement dans Webflow Designer.
+Les vidéos du site (muettes, fond transparent) sont de vraies balises `<video>` posées dans Webflow Designer. Le script ne les crée pas : il lit leurs attributs `data-video-*` et gère le chargement, la lecture, les pauses et les reprises.
 
 Fichier source : `src/components/decorative-videos.js`
 
 ---
 
-## Principe général
+## Une vidéo dans le Designer
 
-Toute `<img>` portant l'attribut `data-video-source` est automatiquement remplacée par une `<video>` au chargement de la page (module `initDecorativeVideos`). L'image d'origine sert de **poster** (affichée pendant le chargement) et de **fallback** (si la vidéo échoue à charger, l'image est restaurée à l'identique).
+Un élément personnalisé (Custom Element) `video`, avec deux éléments `source` à l'intérieur. La classe se pose normalement, dans le panneau Style.
 
-La vidéo remplace l'image **en place** : mêmes classes CSS, même style inline (y compris un éventuel `transform`), mêmes attributs `data-*` non liés à la vidéo. Tout code existant qui cible les classes de l'image (GSAP, ScrollTrigger…) continue de fonctionner sans modification, à condition que `initDecorativeVideos` s'exécute **avant** ces autres modules.
+```
+video                    classe Webflow habituelle
+  poster                 URL de l'image affichée avant la lecture (Assets)
+  playsinline
+  preload                none
+  aria-hidden            true
+  data-video-trigger     visible | manual     ← obligatoire, c'est lui que le script cherche
+  data-video-…           options ci-dessous
 
-Respecte `prefers-reduced-motion` : si activé, aucune vidéo n'est créée, l'image reste affichée telle quelle.
+  source                 1. Safari, toujours en premier
+    src                  URL du .mov (Assets)
+    type                 video/mp4; codecs=hvc1
+  source                 2. autres navigateurs
+    src                  URL du .webm (Assets)
+    type                 video/webm
+```
+
+- **Changer une vidéo** : importer les deux fichiers dans Assets, copier leurs URL, remplacer les deux `src`, et le `poster` si l'image change.
+- **Ajouter une vidéo** : copier-coller une vidéo existante, puis changer les URL et la classe. Webflow refuse d'ajouter à la main certains attributs (`poster`, `muted`…) ; en copiant l'élément, ils suivent.
+- Le script coupe toujours le son, même sans `muted`.
+- Si la vidéo ne charge pas, ou si le visiteur a demandé moins d'animations (`prefers-reduced-motion`), l'affiche reste visible.
+
+### Composant « Reinsurance Card »
+
+La vidéo est déjà dans le composant. Dans les propriétés de la carte, groupe **Video** :
+
+| Propriété | Rôle |
+|---|---|
+| Show Video | affiche la vidéo à la place de l'image |
+| Video URL | fichier .webm |
+| Video URL (hevc) | fichier .mov |
+| Video Loop, Video Replay, Video Delay, Video Loop Delay | mêmes options que ci-dessous |
+
+L'image de la carte (**Image**) sert d'affiche : elle est posée juste après la vidéo, cachée en CSS (`styles/_base.scss`), et lue par le script.
 
 ---
 
-## Attributs — posés sur l'`<img>`
+## Options — posées sur la `<video>`
 
 | Attribut | Rôle | Valeurs | Défaut |
 |---|---|---|---|
-| `data-video-source` | URL de la vidéo (requis) | URL absolue ou relative | — |
 | `data-video-id` | Identifiant pour piloter la vidéo depuis un autre module ou un bouton | texte libre | auto-généré (`video-1`, `video-2`…) |
 | `data-video-trigger` | Mode de déclenchement | `visible` / `manual` | `visible` |
 | `data-video-autoplay` | Lecture automatique (mode `visible` uniquement) | `true` / `false` | `true` |
@@ -128,11 +158,10 @@ Correspondance avec le scénario "section produit" :
 ```javascript
 // src/core/modules.js
 export const PAGE_MODULES = [
-  initDecorativeVideos, // 1. tout en premier : remplace les <img> par des <video>
+  initDecorativeVideos, // 1. tout en premier : donne un controller à chaque <video>
   initVideoControls,    // 2. juste après : câble les boutons play/pause/toggle
 
-  // 3. tous les autres modules ensuite (ils doivent trouver les
-  //    <video> déjà en place s'ils ciblent les mêmes classes CSS)
+  // 3. tous les autres modules ensuite (ils demandent les controllers)
   initRichTextCollapse,
   // ...
 ];
@@ -144,13 +173,12 @@ export const PAGE_MODULES = [
 
 ## Format vidéo et transparence
 
-- **MP4/H.264** : jamais de transparence possible, quel que soit l'hébergeur.
-- **WebM (VP9) avec alpha** : supporté par Chrome/Firefox/Edge. Support historiquement fragile sur Safari.
-- **Webflow retranscode systématiquement en MP4** dès qu'une vidéo passe par l'élément natif "Background Video" ou l'upload standard — la transparence WebM y est généralement perdue.
+- **.mov (HEVC avec alpha)** : Safari, iPhone, iPad.
+- **.webm (VP9 avec alpha)** : Chrome, Firefox, Edge.
+- **MP4/H.264** : jamais de transparence.
+- **Ne pas utiliser l'élément « Background Video » de Webflow** : il convertit le fichier et perd la transparence. L'élément « Video » n'accepte que YouTube et Vimeo.
 
-### Recommandation
-
-Pour toute vidéo avec transparence, héberger en externe (Cloudinary, Bunny.net, Cloudflare Stream, ou GitHub+jsdelivr pour un usage léger) et référencer l'URL directe dans `data-video-source` — jamais passer par l'upload natif Webflow pour ces fichiers.
+Les fichiers importés dans Assets ne sont pas convertis : la transparence est conservée.
 
 ### Conversion MOV alpha → WebM alpha (ffmpeg)
 
@@ -163,18 +191,19 @@ ffmpeg -i source.mov -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -an -crf 
 - `-an` : retire l'audio (vidéo décorative silencieuse).
 - `-crf 30 -b:v 0` : qualité constante, ajuster entre 26 (meilleure qualité) et 35+ (plus léger).
 
-### Test local avant déploiement
+---
 
-Le serveur dev esbuild (`npm run dev`, `servedir: "."`) sert n'importe quel fichier statique du projet. Déposer un fichier de test hors de `/src` (ex: `test-assets/`, à ajouter au `.gitignore`) et pointer `data-video-source` vers `http://localhost:3000/test-assets/fichier.webm` pour valider le pipeline avant tout hébergement définitif.
+## Ancienne méthode : image + `data-video-source`
+
+Encore acceptée : une `<img>` qui porte `data-video-source` (URL du .webm) et `data-video-source-hevc` (URL du .mov) est remplacée par une `<video>` au chargement. À éviter pour les nouvelles vidéos.
 
 ---
 
 ## Exemple complet — section produit avec intro + boucle + contrôle manuel
 
-**Sur l'image, dans Webflow (Custom Attributes) :**
+**Sur la `<video>`, dans Webflow (Custom Attributes) :**
 
 ```
-data-video-source     = https://cdn.exemple.com/produit.webm
 data-video-trigger     = manual
 data-video-id           = product-hero-video
 data-video-delay        = 600

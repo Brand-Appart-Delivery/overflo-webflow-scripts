@@ -1,12 +1,16 @@
 // src/components/decorative-videos.js
 //
-// Transforme les <img data-video-source="…"> en <video> décoratives muettes
-// et donne à chaque vidéo un controller (trigger / replay / reset / pause…)
-// que les autres modules utilisent pour piloter la lecture.
+// Pilote les <video data-video-trigger="…"> posées dans Webflow : chaque vidéo
+// reçoit un controller (trigger / replay / reset / pause…) que les autres
+// modules utilisent. Une <img data-video-source="…"> est aussi acceptée : elle
+// est remplacée par une <video>.
 // Référence complète : docs/VIDEO.md.
 
 import { prefersReducedMotion } from "../utils/motion.js";
 import { BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
+
+// Vidéos posées dans Webflow et pas encore branchées.
+const AUTHORED_VIDEOS = "video[data-video-trigger]:not([data-controller-id])";
 
 const controllers = new Map();
 const videosById = new Map();
@@ -85,7 +89,7 @@ function readNumberAttr(el, name, fallback) {
 
 // Pause entre deux lectures, en ms (0 = pas de relance après la fin).
 function readLoopDelay(el, { nativeLoop, hasSegment }) {
-  if (el.dataset.videoLoopDelay !== undefined) return readNumberAttr(el, "videoLoopDelay", 0);
+  if (el.dataset.videoLoopDelay) return readNumberAttr(el, "videoLoopDelay", 0);
   if (nativeLoop || hasSegment || el.dataset.videoOnce === "true") return 0;
   return REPLAY_HOLD_MS;
 }
@@ -593,8 +597,10 @@ export function initDecorativeVideos(root = document) {
   const existingVideos = Array.from(root.querySelectorAll("video[data-controller-id]"));
   existingVideos.forEach((video) => registerExistingVideo(video));
 
+  const videos = Array.from(root.querySelectorAll(AUTHORED_VIDEOS));
+  videos.forEach(setPosterFromImage);
   const images = Array.from(root.querySelectorAll("img[data-video-source]"));
-  if (!images.length) return;
+  if (!videos.length && !images.length) return;
   if (prefersReducedMotion()) return;
 
   // Un observer par seuil de visibilité (data-video-threshold, 0 par défaut).
@@ -641,7 +647,16 @@ export function initDecorativeVideos(root = document) {
     return observer;
   };
 
+  videos.forEach((video) => setupVideo(video, getVisibilityObserver));
   images.forEach((img) => swapToVideo(img, getVisibilityObserver));
+}
+
+// Composant « Reinsurance Card » : la vidéo est posée juste avant l'image, qui
+// lui sert d'affiche (cachée en CSS, voir styles/_base.scss).
+function setPosterFromImage(video) {
+  if (video.getAttribute("poster")) return;
+  const img = video.nextElementSibling;
+  if (img?.matches("img")) video.poster = img.currentSrc || img.src;
 }
 
 function attachVideoSources(video, { webmSrc, hevcSrc }) {
@@ -665,61 +680,48 @@ function swapToVideo(img, getVisibilityObserver) {
   const webmSrc = img.dataset.videoSource;
   if (!webmSrc) return;
 
-  const hevcSrc = img.dataset.videoSourceHevc || null;
+  const video = document.createElement("video");
+  video.poster = img.currentSrc || img.src;
+  video.className = img.className;
+  video.style.cssText = img.style.cssText;
+  Object.assign(video.dataset, img.dataset);
+  attachVideoSources(video, { webmSrc, hevcSrc: img.dataset.videoSourceHevc || null });
 
-  const trigger = img.dataset.videoTrigger === "manual" ? "manual" : "visible";
-  const autoplay = readBoolAttrResponsive(img, "videoAutoplay", "videoAutoplayMobile");
-  const nativeLoopRequested = readBoolAttr(img, "videoLoop", "videoInfinite");
-  const lazy = readBoolAttr(img, "videoLazy");
-  const delay = readNumberAttr(img, "videoDelay", 0);
-  const loopStart = img.dataset.videoLoopStart !== undefined ? parseFloat(img.dataset.videoLoopStart) : null;
-  const loopEnd = img.dataset.videoLoopEnd !== undefined ? parseFloat(img.dataset.videoLoopEnd) : null;
-  const loopDelay = readLoopDelay(img, {
+  img.replaceWith(video);
+  setupVideo(video, getVisibilityObserver);
+}
+
+// Les options se lisent sur la vidéo elle-même (data-video-*).
+function setupVideo(video, getVisibilityObserver) {
+  const trigger = video.dataset.videoTrigger === "manual" ? "manual" : "visible";
+  const autoplay = readBoolAttrResponsive(video, "videoAutoplay", "videoAutoplayMobile");
+  const nativeLoopRequested = readBoolAttr(video, "videoLoop", "videoInfinite");
+  const lazy = readBoolAttr(video, "videoLazy");
+  const delay = readNumberAttr(video, "videoDelay", 0);
+  const loopStart = readNumberAttr(video, "videoLoopStart", null);
+  const loopEnd = readNumberAttr(video, "videoLoopEnd", null);
+  const loopDelay = readLoopDelay(video, {
     nativeLoop: nativeLoopRequested,
     hasSegment: loopStart != null || loopEnd != null,
   });
-  const replay = readBoolAttrResponsive(img, "videoReplay", "videoReplayMobile");
-  const showControls = img.dataset.videoControls === "true";
-  const id = img.dataset.videoId || `video-auto-${++autoIdCounter}`;
+  const replay = readBoolAttrResponsive(video, "videoReplay", "videoReplayMobile");
+  const showControls = video.dataset.videoControls === "true";
+  const id = video.dataset.videoId || `video-auto-${++autoIdCounter}`;
   // Vidéo jouée d'un trait : par défaut, on attend qu'une part soit visible,
   // pour voir son début. 20 % : l'écran du hero, plus haut qu'un téléphone,
   // n'en montre pas davantage au chargement.
   const defaultThreshold = nativeLoopRequested ? 0 : 0.2;
-  const threshold = Math.min(1, Math.max(0, readNumberAttr(img, "videoThreshold", defaultThreshold)));
+  const threshold = Math.min(1, Math.max(0, readNumberAttr(video, "videoThreshold", defaultThreshold)));
   const visibilityObserver = getVisibilityObserver(threshold);
 
-  const video = document.createElement("video");
-  video.poster = img.currentSrc || img.src;
   video.muted = true;
   video.defaultMuted = true;
   video.playsInline = true;
+  video.preload = "none";
+  video.loop = nativeLoopRequested && loopStart == null && loopEnd == null && loopDelay <= 0;
   video.setAttribute("aria-hidden", "true");
   video.dataset.videoTrigger = trigger;
-  video.dataset.videoLazy = String(lazy);
   video.dataset.controllerId = id;
-
-  video.loop = nativeLoopRequested && loopStart == null && loopEnd == null && loopDelay <= 0;
-
-  video.className = img.className;
-  video.style.cssText = img.style.cssText;
-  Object.entries(img.dataset).forEach(([key, value]) => {
-    if (key.startsWith("video")) return;
-    video.dataset[key] = value;
-  });
-
-  attachVideoSources(video, { webmSrc, hevcSrc });
-
-  video.preload = "none";
-
-  video.addEventListener("error", () => {
-    controllers.delete(id);
-    videosById.delete(id);
-    engagedIds.delete(id);
-    if (trigger === "visible") visibilityObserver.unobserve(video);
-    video.replaceWith(img);
-  });
-
-  img.replaceWith(video);
 
   loadWhenNear(video, () => {
     video.preload = "auto";
