@@ -16,10 +16,12 @@
   aspect-ratio: 1296 / 2805;
 }
 
+/* Sur la home, l'écran est entier (réglé dans Webflow) ; sur Product, il est
+   coupé en bas. */
 @media screen and (max-width: 991px) {
-  .home-header .home-header-banner {
-    height: auto;
-    overflow: visible;
+  .product-header .home-header-banner {
+    height: 496px;
+    overflow: hidden;
   }
 }
 

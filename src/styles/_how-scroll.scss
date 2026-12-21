@@ -68,14 +68,6 @@
     scroll-snap-align: start;
   }
 
-  .how-list {
-    flex-shrink: 0;
-    align-items: flex-start;
-    align-self: center;
-    width: auto;
-    height: auto;
-  }
-
   // Élément de liste CMS entre .how-list et .how-card.
   .how-list > * {
     flex: none;
@@ -109,28 +101,12 @@
   .how-card {
     flex: none;
     width: calc(var(--how-card-height) * 396 / 553);
-    height: auto;
   }
-
-  .how-card-banner {
-    aspect-ratio: 396 / 456;
-  }
-}
-
-/* Même hauteur d'image pour toutes les cartes : sinon une carte au sous-titre
-   sur deux lignes a une image plus courte et un titre plus haut que les autres
-   (retour client 077). */
-.how-card-banner {
-  flex: none;
 }
 
 @media screen and (max-width: 767px) {
   .how-list {
     @include how-scroller;
     scroll-snap-type: x mandatory;
-  }
-
-  .how-card-banner {
-    aspect-ratio: 264 / 317;
   }
 }

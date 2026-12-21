@@ -1,26 +1,3 @@
-/* Contact : le titre et les réseaux restent visibles à gauche pendant qu'on
-   descend dans le formulaire. */
-@media screen and (min-width: 768px) {
-  .contact-header {
-    position: sticky;
-    top: var(--_spacing---space-10);
-    align-self: start;
-  }
-}
-
-/* Mobile : une seule colonne (les deux colonnes débordaient de l'écran). */
-@media screen and (max-width: 767px) {
-  .contact-content {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--_spacing---space-7);
-  }
-
-  .contact-header,
-  .contact-notes {
-    padding-inline: 0;
-  }
-}
-
 /* « Subject » : même largeur que les autres champs du formulaire. */
 .contact-form .custom-select,
 .contact-form .custom-select-button {

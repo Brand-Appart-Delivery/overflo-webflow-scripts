@@ -2,11 +2,6 @@
    les images prenaient toute la largeur et devenaient bien plus grandes que sur
    desktop. Elles gardent ici une taille proche de celle du desktop. */
 
-/* Home « Partners » : carte plafonnée à sa taille desktop. */
-.logo-card {
-  max-width: 324px;
-}
-
 /* Grand mobile / petite tablette (480 à 767px). */
 @media screen and (min-width: 480px) and (max-width: 767px) {
   /* Product « Built around… » et Partners : visuel et texte côte à côte. */

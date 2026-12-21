@@ -30,12 +30,8 @@ html:has(.home-header) {
 
 @media screen and (max-width: 767px) {
   /* Portraits de l'équipe : l'un sous l'autre sur tout le mobile. */
-  .story--content {
-    grid-template-columns: minmax(0, 1fr);
-
-    > * {
-      grid-column: 1 !important; /* Webflow place l'en-tête sur deux colonnes */
-    }
+  .story--content > * {
+    grid-column: 1 !important; /* Webflow place l'en-tête sur deux colonnes */
   }
 }
 

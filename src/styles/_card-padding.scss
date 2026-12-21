@@ -1,15 +1,12 @@
 /* Marges intérieures des cartes et des blocs : fluides de 375 à 1440px de large,
-   au lieu de garder leur taille desktop quand le bloc rétrécit. On redéfinit les
-   variables d'espacement Webflow dans ces blocs seulement ; à partir de 1440px,
-   rien ne change (32 / 48 / 64px). */
+   au lieu de garder leur taille desktop quand le bloc rétrécit. Les valeurs sont
+   dans Webflow (card-space-6 / 7 / 8) ; dans ces blocs seulement, elles
+   remplacent les espacements d'origine. À partir de 1440px, rien ne change
+   (32 / 48 / 64px). */
 :root {
   /* Valeurs d'origine, pour les éléments dimensionnés avec ces variables. */
   --site-space-6: var(--_spacing---space-6);
   --site-space-7: var(--_spacing---space-7);
-
-  --card-space-6: clamp(1.5rem, 1.324rem + 0.751vw, 2rem);
-  --card-space-7: clamp(1.5rem, 0.972rem + 2.254vw, 3rem);
-  --card-space-8: clamp(1.5rem, 0.62rem + 3.756vw, 4rem);
 }
 
 .reinsurance-card-content,
@@ -24,13 +21,13 @@
 .contact-header,
 .contact-form-content,
 .contact-notes {
-  --_spacing---space-6: var(--card-space-6);
-  --_spacing---space-7: var(--card-space-7);
-  --_spacing---space-8: var(--card-space-8);
+  --_spacing---space-6: var(--_spacing---card-space-6);
+  --_spacing---space-7: var(--_spacing---card-space-7);
+  --_spacing---space-8: var(--_spacing---card-space-8);
 }
 
 .duo-slider {
-  --_spacing---space-9: calc(var(--card-space-8) * 1.5);
+  --_spacing---space-9: calc(var(--_spacing---card-space-8) * 1.5);
 }
 
 /* Boutons, pastilles et badges stores : leur taille vient des mêmes variables.
