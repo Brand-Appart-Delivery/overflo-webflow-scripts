@@ -12,8 +12,8 @@
 //
 // Tablette/mobile (classe .is-flow, comme sur cash.app) : rien n'est épinglé, la
 // page défile normalement. Chaque étape montre son écran, puis son texte en
-// dessous ; seul le fond passe en fondu du beige au dégradé à l'arrivée sur les
-// étapes. Mise en page : styles/_explain.scss.
+// dessous, dans un bloc en dégradé séparé du header. Mise en page :
+// styles/_explain.scss.
 
 import { hasScrollTrigger, BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
 import { getControllerForElement } from "../components/decorative-videos.js";
@@ -27,9 +27,7 @@ const WIPE_START = 0.15;
 // … et il est toujours complet avant l'arrivée sur l'étape.
 const WIPE_MAX_END = 0.97;
 
-// Mobile : le fond change quand la section arrive à cette hauteur de l'écran, et
-// une vidéo démarre quand cette part de son écran est visible.
-const FLOW_BACKGROUND_START = "top 65%";
+// Mobile : une vidéo démarre quand cette part de son écran est visible.
 const FLOW_VIDEO_VISIBLE = 0.4;
 
 // L'icône d'une étape se remplit pendant que son texte arrive, et elle est pleine
@@ -47,11 +45,6 @@ function createScene(section, header, stepCount) {
   // Un écran par étape, plus celui qui reste collé.
   scene.style.setProperty("--home-scene-screens", header ? stepCount + 1 : stepCount);
   section.before(scene);
-  // Fond du mode mobile : reste collé derrière les deux sections.
-  const background = document.createElement("div");
-  background.className = "home-scene-bg";
-  background.setAttribute("aria-hidden", "true");
-  scene.append(background);
   if (header) scene.append(header);
   scene.append(section);
   return scene;
@@ -215,14 +208,6 @@ export function initExplainSteps(root = document) {
     },
   });
 
-  // Mobile : fond en fondu, et vidéos lancées quand leur écran est visible.
-  ScrollTrigger.create({
-    trigger: section,
-    start: FLOW_BACKGROUND_START,
-    onEnter: () => scene.classList.add("is-on-steps"),
-    onLeaveBack: () => scene.classList.remove("is-on-steps"),
-  });
-
   // Mobile : l'icône de chaque étape se remplit en montant dans l'écran.
   steps.forEach((entry) => {
     if (!entry.icon) return;
@@ -236,6 +221,7 @@ export function initExplainSteps(root = document) {
     });
   });
 
+  // Mobile : les vidéos se lancent quand leur écran est visible.
   const videoObserver = new IntersectionObserver(
     (records) => {
       if (!section.isConnected) videoObserver.disconnect();

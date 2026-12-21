@@ -105,10 +105,6 @@
   height: calc(var(--home-scene-screens, 1) * 100svh);
   isolation: isolate;
 
-  > .home-scene-bg {
-    display: none;
-  }
-
   > .home-header,
   > .explain {
     grid-area: 1 / 1;
@@ -142,9 +138,9 @@
     border-radius: none;
   }
 }
-/* Tablette/mobile (comme cash.app) : la page défile normalement. Fond collé
-   derrière les deux sections, beige puis dégradé (.is-on-steps) ; chaque étape
-   montre son écran centré, puis son texte aligné à gauche. */
+/* Tablette/mobile (comme cash.app) : la page défile normalement. Deux blocs
+   arrondis, le header en beige puis les étapes en dégradé, séparés comme les
+   autres sections ; chaque étape montre son écran centré, puis son texte. */
 .home-scene.is-flow {
   --flow-screen-h: clamp(320px, 50svh, 560px);
   --flow-screen-w: calc(var(--flow-screen-h) * 1296 / 2805);
@@ -154,36 +150,6 @@
   position: relative;
   isolation: isolate;
   background-color: var(--_colors---text--background-thirdly);
-
-  > .home-scene-bg {
-    position: sticky;
-    top: 0;
-    height: 100lvh;
-    margin-bottom: -100lvh;
-
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      inset: var(--_spacing---space-2);
-      border-radius: var(--_border-radius---radius-lg);
-      background: var(--_colors---text--background-primary);
-    }
-
-    &::after {
-      background: linear-gradient(
-        90deg,
-        var(--_tokens---beige--150),
-        var(--_colors---text--background-accent)
-      );
-      opacity: 0;
-      transition: opacity 0.6s ease;
-    }
-  }
-
-  &.is-on-steps > .home-scene-bg::after {
-    opacity: 1;
-  }
 
   > .home-header,
   > .explain {
@@ -195,8 +161,20 @@
   .home-header--content,
   .explain--content {
     height: auto;
-    background: none;
     overflow: visible;
+  }
+
+  .home-header--content {
+    background: var(--_colors---text--background-primary);
+    padding-bottom: var(--_spacing---space-7);
+  }
+
+  .explain--content {
+    background: linear-gradient(
+      90deg,
+      var(--_tokens---beige--150),
+      var(--_colors---text--background-accent)
+    );
   }
 
   .home-header-bg-shape {
@@ -264,11 +242,5 @@
     .text-md {
       color: var(--_colors---text--text-primary);
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-scene-bg::after {
-    transition: none !important;
   }
 }
