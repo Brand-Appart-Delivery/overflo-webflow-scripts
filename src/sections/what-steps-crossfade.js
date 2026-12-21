@@ -1,12 +1,17 @@
 // src/sections/what-steps-crossfade.js
-// Section ".what" : épinglée pendant que ses étapes se succèdent en fondu,
-// avec une barre de progression par étape.
+// Section ".what", avec une barre de progression par étape.
+// - Ordinateur : épinglée pendant que ses étapes se succèdent en fondu.
+// - Mobile, tablette et écrans tactiles : jamais épinglée, la page défile
+//   normalement. Les étapes sont toutes affichées (mise en page dans Webflow)
+//   et les barres se remplissent au passage.
 
 import { prefersReducedMotion, onMotionPreferenceChange } from "../utils/motion.js";
-import { hasScrollTrigger, BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
+import { hasScrollTrigger } from "../utils/env.js";
 import { onMediaChange } from "../utils/listeners.js";
 
 const FADE_DURATION = 0.4;
+// Jusqu'au breakpoint tablette de Webflow, plus les tablettes en paysage.
+const UNPINNED_QUERY = "(max-width: 991px), (hover: none) and (pointer: coarse)";
 
 export function initWhatStepsCrossfade(root = document) {
   if (!hasScrollTrigger()) return;
@@ -30,7 +35,7 @@ export function initWhatStepsCrossfade(root = document) {
   const total = banners.length;
   if (!total) return;
 
-  const mobileMq = maxWidthQuery(BREAKPOINTS.mobile);
+  const unpinnedMq = window.matchMedia(UNPINNED_QUERY);
 
   let st = null;
   let currentActiveIndex = -1;
@@ -49,6 +54,8 @@ export function initWhatStepsCrossfade(root = document) {
     }
   }
 
+  // Toutes les étapes lisibles d'un coup, sur la dernière image (celle que
+  // montre aussi le Designer).
   function applyStaticState() {
     if (activeTimeline) {
       activeTimeline.kill();
@@ -59,8 +66,8 @@ export function initWhatStepsCrossfade(root = document) {
       banner.style.display = index === total - 1 ? "block" : "none";
       gsap.set(banner, { opacity: 1 });
     });
-    textGroups.forEach((group, index) => {
-      group.style.display = index === total - 1 ? "block" : "none";
+    textGroups.forEach((group) => {
+      group.style.display = "block";
     });
     progressBars.forEach((bar) => {
       setBarHeight(bar, 1, true);
@@ -125,10 +132,16 @@ export function initWhatStepsCrossfade(root = document) {
     activeTimeline = buildCrossfadeTimeline(nextIndex);
   }
 
+  function updateBars(progress, immediate = false) {
+    progressBars.forEach((bar, index) => {
+      const barProgress = Math.min(1, Math.max(0, progress * total - index));
+      setBarHeight(bar, barProgress, immediate);
+    });
+  }
+
   function updateStep(progress, immediate = false) {
     const rawStep = progress * total;
     const targetIndex = Math.min(total - 1, Math.floor(rawStep));
-    const localProgress = rawStep - targetIndex;
 
     queueTarget = targetIndex;
 
@@ -141,15 +154,7 @@ export function initWhatStepsCrossfade(root = document) {
       stepToward(currentActiveIndex + dir);
     }
 
-    progressBars.forEach((bar, index) => {
-      let barProgress = 0;
-      if (index < targetIndex) {
-        barProgress = 1;
-      } else if (index === targetIndex) {
-        barProgress = localProgress;
-      }
-      setBarHeight(bar, barProgress, immediate);
-    });
+    updateBars(progress, immediate);
   }
 
   function createScrollAnimation() {
@@ -163,7 +168,7 @@ export function initWhatStepsCrossfade(root = document) {
       start: "top top+=1",
       end: () => "+=" + total * window.innerHeight * 0.8,
       pin: true,
-      pinType: mobileMq.matches ? "fixed" : "transform",
+      pinType: "transform",
       pinSpacing: true,
       scrub: 0.5,
       anticipatePin: 1,
@@ -176,6 +181,23 @@ export function initWhatStepsCrossfade(root = document) {
     return trigger;
   }
 
+  function createUnpinnedAnimation() {
+    applyStaticState();
+
+    const trigger = ScrollTrigger.create({
+      id: "what-steps-unpinned",
+      trigger: section.querySelector(".what-step-progress") || section,
+      start: "top 80%",
+      end: "bottom 45%",
+      onUpdate: (self) => updateBars(self.progress),
+      onRefresh: (self) => updateBars(self.progress, true),
+    });
+
+    updateBars(trigger.progress, true);
+
+    return trigger;
+  }
+
   function setup(value) {
     reduced = value;
     if (st) {
@@ -184,6 +206,8 @@ export function initWhatStepsCrossfade(root = document) {
     }
     if (reduced) {
       applyStaticState();
+    } else if (unpinnedMq.matches) {
+      st = createUnpinnedAnimation();
     } else {
       st = createScrollAnimation();
     }
@@ -191,7 +215,7 @@ export function initWhatStepsCrossfade(root = document) {
 
   setup(prefersReducedMotion());
   onMotionPreferenceChange(setup, section);
-  onMediaChange(mobileMq, section, () => setup(reduced));
+  onMediaChange(unpinnedMq, section, () => setup(reduced));
 
   return st;
 }

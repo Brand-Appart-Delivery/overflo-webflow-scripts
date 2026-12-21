@@ -19,7 +19,7 @@ const SAMPLE_SIZE = 32;
 // Fonds entièrement orange (dégradé CSS).
 const ORANGE_SELECTOR = ".large-quote--content";
 // Visuels lus sous le lien actif, dans l'ordre d'affichage.
-const IMAGE_SELECTOR = ".cta-image-layer, .story-card--banner, .blog-card-banner";
+const IMAGE_SELECTOR = ".what-step-banner, .cta-image-layer, .story-card--banner, .blog-card-banner";
 // Blocs clairs posés sur ces visuels : l'orange s'y lit normalement.
 const LIGHT_COVER_SELECTOR = ".story-card-content";
 // La navbar floute ce qui passe dessous : on fait la moyenne autour du lien.
