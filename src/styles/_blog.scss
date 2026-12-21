@@ -5,14 +5,15 @@
   overflow: hidden;
 }
 
-/* Survol : même opacité que les liens du site. Sur le contenu et non sur la
-   carte, dont l'opacité est pilotée par animations/fade-reveals.js. */
+/* Survol : même opacité que les liens du site, sur le titre et la description
+   seulement (l'image, l'étiquette, la date et l'auteur ne bougent pas). */
 @media (hover: hover) {
-  .blog-card > * {
+  .blog-card-title,
+  .blog-card-description {
     transition: opacity 0.2s ease;
   }
 
-  .blog-card:hover > * {
+  .blog-card:hover :is(.blog-card-title, .blog-card-description) {
     opacity: 0.75;
   }
 }

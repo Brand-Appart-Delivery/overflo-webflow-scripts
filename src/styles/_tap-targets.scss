@@ -1,0 +1,78 @@
+/* Écrans tactiles : zones de toucher d'environ 44px autour des petits éléments,
+   sans rien changer au dessin. Les marges sont limitées par la place libre,
+   pour que deux zones ne se chevauchent pas. Les liens du footer, collés les
+   uns aux autres, sont espacés dans Webflow. */
+@mixin tap-area($y, $x: 0px) {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: (-$y) (-$x);
+  }
+}
+
+@media (pointer: coarse) {
+  /* Burger : 52px. À gauche jusqu'au bord de la barre, à droite jusqu'au logo. */
+  .navbar-toggle {
+    @include tap-area(16px, 16px);
+  }
+
+  .navbar-logo {
+    @include tap-area(12px);
+  }
+
+  .menu-link {
+    @include tap-area(12px);
+  }
+
+  /* Webflow coupe ce qui dépasse de ces boutons (pour le remplissage au survol,
+     absent sur tactile : components/button-hover.js). */
+  .button,
+  .icon-button,
+  .social-button {
+    overflow: visible;
+  }
+
+  .button {
+    @include tap-area(5px);
+  }
+
+  .icon-button,
+  .social-button {
+    @include tap-area(6px, 4px);
+  }
+
+  /* Un <input> n'a pas de ::before : la zone est une bordure transparente. */
+  .button-submit {
+    margin: -5px;
+    border: 5px solid transparent;
+    border-radius: calc(var(--_border-radius---radius-sm) + 5px);
+    background-clip: padding-box;
+  }
+
+  /* Accordéons : toute la ligne ouvre, marges de la carte comprises. */
+  .collapse-item-top {
+    position: relative;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -12px -16px 0;
+    }
+  }
+
+  /* Points des carrousels : 13px d'écart entre deux, donc zone haute et étroite.
+     Le conteneur coupe ce qui dépasse, il est agrandi sans décaler le reste. */
+  .slider-dots,
+  .duo-slider-dots {
+    height: 44px;
+    margin-block: -18px;
+  }
+
+  .slider-dot::before,
+  .duo-slider-dot::before {
+    width: 13px;
+    height: 44px;
+  }
+}

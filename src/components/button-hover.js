@@ -1,7 +1,9 @@
 // src/components/button-hover.js
 // Remplissage au survol des .button : le .button-bg-circle monte. Désactivable
 // avec data-hover="false". Les .social-button ont un simple fond beige (CSS).
+// Rien sur tactile : le remplissage y restait bloqué après un toucher.
 
+import { hasFinePointer } from "../utils/env.js";
 import { prefersReducedMotion } from "../utils/motion.js";
 
 const HIDDEN_Y = 102;
@@ -41,6 +43,8 @@ function bindButton(button, circle) {
 }
 
 export function initButtonHover(root = document) {
+  if (!hasFinePointer()) return;
+
   root.querySelectorAll(".button").forEach((button) => {
     if (button.getAttribute("data-hover") === "false") return;
     const circle = button.querySelector(".button-bg-circle");

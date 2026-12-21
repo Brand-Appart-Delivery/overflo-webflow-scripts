@@ -1,0 +1,97 @@
+/* Téléphone à l'horizontale : l'écran est large mais très bas (320 à 430 px).
+   Texte et écran de l'app passent côte à côte pour tenir ensemble à l'écran. */
+@media screen and (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 991px) {
+  /* Hero de la home : texte à gauche, vidéo à droite, visible dès l'arrivée. */
+  .home-header:not(.product-header) {
+    .home-header--content {
+      padding-top: 88px;
+    }
+
+    .home-header--text {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto 1fr;
+      gap: var(--_spacing---space-4) var(--_spacing---space-8);
+      align-items: start;
+      justify-items: start;
+    }
+
+    .home-header--title {
+      grid-area: 1 / 1;
+      width: 100%;
+      .heading-3 {
+        text-align: left;
+      }
+    }
+
+    .home-header-content {
+      grid-area: 2 / 1;
+      justify-self: start;
+      width: 100%;
+      max-width: 28rem;
+      margin: 0;
+      align-items: flex-start;
+      gap: var(--_spacing---space-4);
+      text-align: left;
+    }
+
+    .home-header-content-top {
+      align-items: flex-start;
+      gap: var(--_spacing---space-3);
+
+      .heading-6,
+      .text-lg {
+        text-align: left;
+      }
+    }
+
+    .home-header-banner {
+      grid-area: 1 / 2 / 3 / 3;
+      width: clamp(220px, 34vw, 300px);
+    }
+
+    .home-header-banner--img {
+      border-radius: calc(clamp(220px, 34vw, 300px) * 56 / 572);
+    }
+  }
+
+  /* « Investing, simplified. » : l'écran à gauche, son texte à droite. */
+  .home-scene.is-flow {
+    --flow-screen-h: clamp(260px, 100svh - 104px, 380px);
+
+    .explain--content {
+      gap: var(--_spacing---space-8);
+    }
+
+    .explain-step {
+      flex-flow: row;
+      align-items: center;
+      justify-content: center;
+      gap: var(--_spacing---space-9);
+      scroll-margin-top: 84px;
+    }
+
+    .explain-step--center {
+      flex: none;
+      width: auto;
+    }
+
+    .explain-step--text {
+      flex: 0 1 24rem;
+      align-items: center;
+    }
+  }
+
+  /* « How Overflo works » (Product) : la carte et sa légende tiennent sous la nav. */
+  .how {
+    --how-card-height: clamp(260px, 100svh - 116px, 420px);
+  }
+
+  .how-card {
+    width: calc(var(--how-card-height) * 396 / 553);
+  }
+
+  .how--content {
+    padding-block: var(--_spacing---space-8);
+  }
+}

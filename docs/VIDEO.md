@@ -45,7 +45,7 @@ La vidéo est déjà dans le composant. Dans les propriétés de la carte, group
 | Video URL (hevc) | fichier .mov |
 | Video Loop, Video Replay, Video Delay, Video Loop Delay | mêmes options que ci-dessous |
 
-Video Loop Delay vaut 2000 par défaut ; à `0`, la vidéo ne repart pas.
+Video Loop désactivé : la vidéo se joue une fois et reste sur sa dernière image. Video Loop Delay ne sert que si Video Loop est activé.
 
 Pour une carte avec vidéo : Show Video activé, Show Image désactivé. Si les deux restent activés, le site n'affiche que la vidéo, mais le Designer montre les deux.
 
@@ -58,9 +58,8 @@ Pour une carte avec vidéo : Show Video activé, Show Image désactivé. Si les 
 | `data-video-id` | Identifiant pour piloter la vidéo depuis un autre module ou un bouton | texte libre | auto-généré (`video-1`, `video-2`…) |
 | `data-video-trigger` | Mode de déclenchement | `visible` / `manual` | `visible` |
 | `data-video-autoplay` | Lecture automatique (mode `visible` uniquement) | `true` / `false` | `true` |
-| `data-video-loop` (alias `data-video-infinite`) | `true` : boucle sans pause. `false` : joue d'un trait, reste 2 s sur la dernière image, puis repart du début | `true` / `false` | `true` |
-| `data-video-loop-delay` | Pause avant de repartir, en ms (`0` = ne repart pas) | nombre (ms) | `2000` si `data-video-loop="false"` |
-| `data-video-once` | Joue une seule fois et reste sur la dernière image | `true` | — |
+| `data-video-loop` (alias `data-video-infinite`) | `true` : boucle (sans pause, sauf `data-video-loop-delay`). `false` : joue une seule fois et reste sur la dernière image | `true` / `false` | `true` |
+| `data-video-loop-delay` | Pause entre deux lectures, en ms. Sans effet si `data-video-loop="false"` | nombre (ms) | `0` |
 | `data-video-lazy` | Coupe la lecture hors viewport (mode `visible`) | `true` / `false` | `true` |
 | `data-video-threshold` | Part de la vidéo qui doit être visible pour lancer la lecture (mode `visible`). Une vidéo n'est jamais lancée hors écran, même en autoplay. | nombre de `0` à `1` | `0.2` si `data-video-loop="false"`, sinon `0` |
 | `data-video-delay` | Délai en ms avant lecture, après un `trigger()` | nombre (ms) | `0` |
@@ -69,6 +68,10 @@ Pour une carte avec vidéo : Show Video activé, Show Image désactivé. Si les 
 | `data-video-replay` | Rejoue l'intro depuis 0 à chaque nouveau `trigger()` | `true` / `false` | `true` |
 
 Une vidéo ne se charge qu'à l'approche de sa section, et se met en pause hors écran.
+
+Sur la home, seules les vidéos du hero et des 4 étapes bouclent (`data-video-loop="true"`). Elles commencent et finissent sur le même écran vide : la boucle ne se voit pas. Les autres se jouent une fois.
+
+Si le téléphone refuse la lecture automatique (iPhone en économie d'énergie), une vidéo en boucle montre son affiche, les autres leur dernière image, jusqu'au premier toucher.
 
 Si `data-video-loop-start`/`data-video-loop-end` ne sont pas définis, le comportement de bouclage reste simple (`video.loop` natif, piloté par `data-video-loop`).
 

@@ -28,19 +28,19 @@ const buttonInPageMq = maxWidthQuery(BREAKPOINTS.tablet);
 
 const PRELOAD_ROOT_MARGIN = "150% 0px 150% 0px";
 
-// Vidéo jouée d'un trait (data-video-loop="false") : elle reste sur sa
-// dernière image puis repart du début (retour client : les animations doivent
-// tourner en continu). data-video-once="true" la joue une seule fois.
-const REPLAY_HOLD_MS = 2000;
-
 // iOS en mode économie d'énergie refuse la lecture automatique. On réessaie un
 // peu, puis on affiche la dernière image (l'écran complet, la première est
-// presque vide) et on relance au premier toucher.
+// presque vide) et on relance au premier toucher. Une vidéo en boucle commence
+// et finit sur un écran vide : on lui remet son affiche.
 const PLAY_RETRY_MS = 400;
 const PLAY_MAX_RETRIES = 2;
 let autoplayRefused = false;
 
-function showLastFrame(video) {
+function showStillFrame(video) {
+  if (video.loop) {
+    video.load();
+    return;
+  }
   const seek = () => {
     if (video.paused) video.currentTime = Math.max(0, video.duration - 0.05);
   };
@@ -91,11 +91,10 @@ function readNumberAttr(el, name, fallback) {
   return Number.isNaN(num) ? fallback : num;
 }
 
-// Pause entre deux lectures, en ms (0 = pas de relance après la fin).
-function readLoopDelay(el, { nativeLoop, hasSegment }) {
-  if (el.dataset.videoLoopDelay) return readNumberAttr(el, "videoLoopDelay", 0);
-  if (nativeLoop || hasSegment || isOn(el.dataset.videoOnce)) return 0;
-  return REPLAY_HOLD_MS;
+// Pause entre deux lectures, en ms. Une vidéo avec data-video-loop="false" se
+// joue une fois et reste sur sa dernière image : la pause ne la relance pas.
+function readLoopDelay(el, { loops }) {
+  return loops ? readNumberAttr(el, "videoLoopDelay", 0) : 0;
 }
 
 function guessVideoType(url) {
@@ -196,7 +195,7 @@ function createController(video, config, id) {
       if (autoplayRefused || retries <= 0) {
         if (!autoplayRefused) playEngagedOnFirstTouch();
         autoplayRefused = true;
-        showLastFrame(video);
+        showStillFrame(video);
         return;
       }
       retryTimer = setTimeout(() => {
@@ -357,10 +356,9 @@ function createController(video, config, id) {
     resume() {
       if (!engagedIds.has(id) || userPaused) return;
 
-      // Si la vidéo est déjà arrivée à sa fin (lecture unique, sans replay
-      // ni loop en cours), on ne relance rien : un simple changement
-      // d'onglet ne doit pas remettre la vidéo à zéro.
-      if (video.ended && !config.replay && !config.loopDelay && !isLooping) return;
+      // Vidéo jouée une fois et finie : la quitter des yeux ou changer
+      // d'onglet ne la relance pas.
+      if (video.ended && !config.loopDelay && !isLooping) return;
 
       isLooping = isLooping && (config.loopStart != null || config.loopEnd != null);
       doTrigger();
@@ -504,8 +502,7 @@ function registerExistingVideo(video) {
   const loopEnd =
     video.dataset.videoLoopEnd !== undefined ? parseFloat(video.dataset.videoLoopEnd) : null;
   const loopDelay = readLoopDelay(video, {
-    nativeLoop: video.loop,
-    hasSegment: loopStart != null || loopEnd != null,
+    loops: video.loop || loopStart != null || loopEnd != null,
   });
   const replay = readBoolAttrResponsive(video, "videoReplay", "videoReplayMobile");
 
@@ -705,8 +702,7 @@ function setupVideo(video, getVisibilityObserver) {
   const loopStart = readNumberAttr(video, "videoLoopStart", null);
   const loopEnd = readNumberAttr(video, "videoLoopEnd", null);
   const loopDelay = readLoopDelay(video, {
-    nativeLoop: nativeLoopRequested,
-    hasSegment: loopStart != null || loopEnd != null,
+    loops: nativeLoopRequested || loopStart != null || loopEnd != null,
   });
   const replay = readBoolAttrResponsive(video, "videoReplay", "videoReplayMobile");
   const showControls = isOn(video.dataset.videoControls);
