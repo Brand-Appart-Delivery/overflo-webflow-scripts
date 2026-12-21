@@ -20,6 +20,7 @@ import { formatDates } from "../content/date-format.js";
 import { initNav } from "../components/nav.js";
 import { initNavTheme } from "../components/nav-theme.js";
 import { initCtaParallax } from "../animations/cta-parallax.js";
+import { initCtaLine } from "../animations/cta-line.js";
 import { initHeroParallax } from "../animations/hero-parallax.js";
 import { initFocusParallax } from "../animations/banner-parallax.js";
 import { initButtonHover } from "../components/button-hover.js";
@@ -67,6 +68,7 @@ export const PAGE_MODULES = [
   initNav,
   initNavTheme,
   initCtaParallax,
+  initCtaLine,
   initHeroParallax,
   initFocusParallax,
   initButtonHover,

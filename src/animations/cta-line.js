@@ -1,0 +1,109 @@
+// src/animations/cta-line.js
+// CTA de bas de page : à l'arrivée sur le bloc, la ligne blanche se trace de
+// gauche à droite ; chaque point apparaît à son passage, avec la photo au-dessus.
+//
+// Webflow : .cta-image-layer.is-line > .cta-line--stage > SVG (.cta-line-stroke,
+// .cta-line-dot) + photos .cta-line--photo, dans le même ordre que les points.
+// Sans JS ou en animations réduites, tout est visible d'emblée.
+
+import { prefersReducedMotion, onMotionPreferenceChange } from "../utils/motion.js";
+import { hasGsap, hasScrollTrigger } from "../utils/env.js";
+
+const START = "top 50%";
+const LINE_EASE = "sine.inOut";
+// Durée du tracé selon la largeur visible, pour garder la même allure partout.
+const DURATION_MIN = 1.5;
+const DURATION_MAX = 2.8;
+const DURATION_PER_PX = 0.0018;
+
+const DOT_DURATION = 0.5;
+const PHOTO_DURATION = 0.7;
+const PHOTO_DELAY = 0.08;
+const POP_EASE = "back.out(1.5)";
+
+// Longueur du tracé à l'abscisse x (la ligne avance toujours vers la droite).
+function lengthAtX(path, total, x) {
+  let low = 0;
+  let high = total;
+  for (let i = 0; i < 18; i++) {
+    const middle = (low + high) / 2;
+    if (path.getPointAtLength(middle).x < x) low = middle;
+    else high = middle;
+  }
+  return high;
+}
+
+export function initCtaLine(root = document) {
+  if (!hasGsap() || !hasScrollTrigger() || prefersReducedMotion()) return;
+
+  root.querySelectorAll(".cta-section--content").forEach((cta) => {
+    const svg = cta.querySelector(".cta-line--stage svg");
+    const stroke = svg?.querySelector(".cta-line-stroke");
+    const path = stroke?.querySelector("path");
+    if (!path || cta.dataset.ctaLineInit) return;
+    cta.dataset.ctaLineInit = "1";
+
+    const photos = Array.from(cta.querySelectorAll(".cta-line--photo"));
+    const total = path.getTotalLength();
+    const points = Array.from(svg.querySelectorAll(".cta-line-dot"), (dot, index) => ({
+      dot: dot.firstElementChild,
+      photo: photos[index],
+      length: lengthAtX(path, total, dot.transform.baseVal.getItem(0).matrix.e),
+      shown: false,
+    }));
+    const dots = points.map((point) => point.dot);
+
+    gsap.set(stroke, { strokeDasharray: total, strokeDashoffset: total });
+    gsap.set(dots, { scale: 0, transformOrigin: "50% 50%" });
+    gsap.set(photos, { autoAlpha: 0, scale: 0.6, y: 14, transformOrigin: "50% 100%" });
+
+    function show(point) {
+      point.shown = true;
+      gsap.to(point.dot, { scale: 1, duration: DOT_DURATION, ease: POP_EASE });
+      if (!point.photo) return;
+      gsap.to(point.photo, { autoAlpha: 1, duration: 0.3, delay: PHOTO_DELAY, ease: "power1.out" });
+      gsap.to(point.photo, { scale: 1, y: 0, duration: PHOTO_DURATION, delay: PHOTO_DELAY, ease: POP_EASE });
+    }
+
+    function finish() {
+      gsap.set(stroke, { clearProps: "strokeDasharray,strokeDashoffset" });
+      points.filter((point) => !point.shown).forEach(show);
+    }
+
+    let tween = null;
+
+    function play() {
+      // La ligne dépasse largement du bloc : on ne trace que la partie visible.
+      const ctaRect = cta.getBoundingClientRect();
+      const svgRect = svg.getBoundingClientRect();
+      const toX = (px) => ((px - svgRect.left) / svgRect.width) * svg.viewBox.baseVal.width;
+      const front = { length: lengthAtX(path, total, toX(ctaRect.left)) };
+
+      tween = gsap.to(front, {
+        length: lengthAtX(path, total, toX(ctaRect.right)),
+        duration: gsap.utils.clamp(DURATION_MIN, DURATION_MAX, ctaRect.width * DURATION_PER_PX),
+        ease: LINE_EASE,
+        onUpdate() {
+          stroke.style.strokeDashoffset = total - front.length;
+          points.forEach((point) => {
+            if (!point.shown && point.length <= front.length) show(point);
+          });
+        },
+        onComplete: finish,
+      });
+    }
+
+    const trigger = ScrollTrigger.create({ trigger: cta, start: START, once: true, onEnter: play });
+
+    onMotionPreferenceChange((reduced) => {
+      if (!reduced) return;
+      trigger.kill();
+      tween?.kill();
+      gsap.killTweensOf([...dots, ...photos]);
+      gsap.set(stroke, { clearProps: "strokeDasharray,strokeDashoffset" });
+      gsap.set(dots, { scale: 1 });
+      gsap.set(photos, { autoAlpha: 1, scale: 1, y: 0 });
+      points.forEach((point) => (point.shown = true));
+    }, cta);
+  });
+}
