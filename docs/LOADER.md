@@ -15,7 +15,9 @@ exacte du dernier deploy :
 
 En staging (`*.webflow.io`), avec `FORCE_PROD = false`, le chargeur essaie
 d'abord le serveur local (`npm run dev`) puis le tunnel, avec rechargement
-automatique.
+automatique. Il ne retient un serveur de dev que si son `package.json` porte le
+nom `overflo` : le port 3000 et le tunnel servent aussi les autres projets
+(RockFi, Work'n'Share), dont le code est alors ignoré au profit de la production.
 
 `npm run deploy` (scripts/deploy.js) écrit `version.json`, crée le tag, pousse
 `main` et le tag, puis vérifie que jsDelivr sert les bons fichiers.
@@ -46,6 +48,7 @@ Réglages du site → Custom code. Remplace les deux anciens scripts du chargeur
 
     const FORCE_PROD = true;
 
+    const PROJECT = 'overflo'; // « name » du package.json
     const REPO = 'MrLimmZ/Overflo-scripts';
     const DEV_ORIGINS = ['http://localhost:3000', 'https://dev.michelaxel.fr'];
     const VERSION_URL = 'https://raw.githubusercontent.com/' + REPO + '/main/version.json';
@@ -67,10 +70,21 @@ Réglages du site → Custom code. Remplace les deux anciens scripts du chargeur
     async function findDevOrigin() {
       if (FORCE_PROD || !isStaging) return null;
       for (const origin of DEV_ORIGINS) {
+        // Délai max : Chrome peut demander l'accès au réseau local pour
+        // localhost ; sans réponse, la requête attendrait indéfiniment.
+        const ctrl = new AbortController();
+        const timer = setTimeout(function () { ctrl.abort(); }, 1500);
         try {
-          await fetch(origin + '/main.css', { method: 'HEAD' });
-          return origin;
-        } catch (e) {}
+          // Le serveur de dev doit être celui de CE projet (le tunnel sert
+          // aussi les autres clients) : on compare le nom de son package.json
+          const r = await fetch(origin + '/package.json', { cache: 'no-store', signal: ctrl.signal });
+          const pkg = r.ok ? await r.json() : null;
+          if (pkg && pkg.name === PROJECT) return origin;
+          console.warn('[Overflo] Serveur de dev ignoré (' + origin + ') : projet ' + (pkg && pkg.name));
+        } catch (e) {
+        } finally {
+          clearTimeout(timer);
+        }
       }
       return null;
     }
